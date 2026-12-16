@@ -1,0 +1,17 @@
+{
+  "name": "@curblane/openclaw-plugin",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Reference OpenClaw plugin that calls curblane. See docs/integrations/openclaw-plugin.md",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test"
+  },
+  "openclaw": {
+    "extensions": ["./index.mjs"]
+  },
+  "peerDependencies": {
+    "openclaw": "*"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "_comment": "An example for curblane-server --config (docs/server-config.md). Relative paths are taken from this file's directory. Remove what you do not use.",
+  "host": "127.0.0.1",
+  "port": 47900,
+  "policy": "guardrail-policy.json",
+  "auditLog": "curblane-audit.jsonl",
+  "token": { "env": "CURBLANE_TOKEN" },
+  "backendToken": { "file": "secrets/backend.token" },
+  "models": {
+    "semantic": {
+      "url": "http://127.0.0.1:9101/v1",
+      "model": "prompt-guard-2-86m",
+      "family": "prompt-guard",
+      "timeoutMs": 3000
+    },
+    "alignment": {
+      "url": "http://127.0.0.1:9102/v1",
+      "model": "local-model",
+      "timeoutMs": 20000
+    }
+  }
+}

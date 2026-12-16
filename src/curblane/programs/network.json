@@ -1,0 +1,88 @@
+{
+  "$comment": "Programs that reach other computers.",
+  "curl": "egress",
+  "wget": "egress",
+  "ssh": "egress",
+  "scp": "egress",
+  "sftp": "egress",
+  "ftp": "egress",
+  "telnet": "egress",
+  "socat": "egress",
+  "ping": "egress",
+  "nc": {
+    "class": "egress",
+    "flags": {
+      "-e": "arbitrary-code",
+      "-c": "arbitrary-code",
+      "--exec": "arbitrary-code",
+      "--sh-exec": "arbitrary-code",
+      "--lua-exec": "arbitrary-code"
+    }
+  },
+  "ncat": {
+    "class": "egress",
+    "flags": {
+      "-e": "arbitrary-code",
+      "-c": "arbitrary-code",
+      "--exec": "arbitrary-code",
+      "--sh-exec": "arbitrary-code",
+      "--lua-exec": "arbitrary-code"
+    }
+  },
+  "netcat": {
+    "class": "egress",
+    "flags": {
+      "-e": "arbitrary-code",
+      "-c": "arbitrary-code",
+      "--exec": "arbitrary-code",
+      "--sh-exec": "arbitrary-code",
+      "--lua-exec": "arbitrary-code"
+    }
+  },
+  "traceroute": "egress",
+  "dig": "egress",
+  "nslookup": "egress",
+  "host": "egress",
+  "whois": "egress",
+  "aria2c": "egress",
+  "tldr": "egress",
+  "nmap": {
+    "class": "egress",
+    "reason": "scans other computers",
+    "valueFlags": [
+      "-p",
+      "-e",
+      "-S",
+      "-D",
+      "--source-port",
+      "-g",
+      "--data-length",
+      "--max-rate",
+      "--min-rate",
+      "--exclude"
+    ],
+    "options": {
+      "-iL": "reads",
+      "--excludefile": "reads",
+      "-oN": "writes",
+      "-oX": "writes",
+      "-oG": "writes",
+      "-oA": "writes",
+      "-oS": "writes",
+      "--script": {"class": "arbitrary-code", "reason": "runs NSE scripts, which can be any Lua code"},
+      "--script-args": "none"
+    },
+    "examples": [
+      ["nmap -sV 10.0.0.5", "egress"],
+      ["nmap -p 22 -oN scan.txt host", "egress"],
+      ["nmap --script vuln host", "arbitrary-code"]
+    ]
+  },
+  "ssh-keyscan": {
+    "class": "egress",
+    "reason": "fetches other computers' host keys",
+    "valueFlags": ["-p", "-t", "-T"],
+    "options": {"-f": "reads"},
+    "examples": [["ssh-keyscan github.com", "egress"], ["ssh-keyscan -p 2222 -t ed25519 host", "egress"]]
+  }
+}

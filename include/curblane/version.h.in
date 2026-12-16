@@ -1,0 +1,24 @@
+// Copyright (C) 2026 Intel Corporation
+// SPDX-License-Identifier: Apache-2.0
+#pragma once
+
+// Generated from version.h.in by CMake. Do not edit the generated copy.
+
+#define CURBLANE_VERSION       "@PROJECT_VERSION@"
+#define CURBLANE_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define CURBLANE_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define CURBLANE_VERSION_PATCH @PROJECT_VERSION_PATCH@
+
+// Wire-schema version for CheckContext / Verdict and the /v1/guardrails/*
+// response envelopes. Bump ONLY on a breaking change to those shapes; adding an
+// optional field does not bump it. Callers that pin a schema compare against
+// this (also sent as the `schema_version` response field and the
+// `X-Curblane-Engine` header carries CURBLANE_VERSION).
+#define CURBLANE_SCHEMA_VERSION 1
+
+namespace curblane {
+
+inline const char* Version() { return CURBLANE_VERSION; }
+constexpr int kSchemaVersion = CURBLANE_SCHEMA_VERSION;
+
+}  // namespace curblane

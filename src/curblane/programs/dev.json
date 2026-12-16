@@ -1,0 +1,471 @@
+{
+  "$comment": "Developer tools: linters and formatters, test runners, bundlers, build systems, version and package managers. A formatter writes the files it is given; a linter only reads; a test runner, a build system or a task runner runs the project's code.",
+  "black": {
+    "class": "write-local",
+    "reason": "formats Python files",
+    "flags": {"--check": "read-only", "--diff": "read-only", "--version": "read-only"},
+    "options": {"-c": "none", "--code": "none"},
+    "examples": [["black src", "write-local"], ["black --check src", "read-only"]]
+  },
+  "isort": {
+    "class": "write-local",
+    "reason": "sorts Python imports",
+    "flags": {"--check": "read-only", "--check-only": "read-only", "-c": "read-only", "--diff": "read-only"},
+    "examples": [["isort .", "write-local"], ["isort --check-only .", "read-only"]]
+  },
+  "ruff": {
+    "class": "read-only",
+    "reason": "lints Python",
+    "sub": {
+      "check": {"class": "read-only", "flags": {"--fix": {"class": "write-local", "reason": "fixes files"}}},
+      "format": {
+        "class": "write-local",
+        "reason": "formats Python files",
+        "flags": {"--check": "read-only", "--diff": "read-only"}
+      },
+      "clean": {"class": "write-local", "reason": "removes its caches"}
+    },
+    "examples": [
+      ["ruff check .", "read-only"],
+      ["ruff check --fix .", "write-local"],
+      ["ruff format --check .", "read-only"]
+    ]
+  },
+  "pylint": "read-only",
+  "flake8": "read-only",
+  "mypy": {
+    "class": "read-only",
+    "reason": "type-checks Python",
+    "options": {
+      "--junit-xml": "writes",
+      "--html-report": "writes",
+      "--xml-report": "writes",
+      "--txt-report": "writes",
+      "--linecount-report": "writes",
+      "--any-exprs-report": "writes",
+      "--cobertura-xml-report": "writes",
+      "--lineprecision-report": "writes",
+      "--linecoverage-report": "writes",
+      "--cache-dir": "writes",
+      "--config-file": "reads",
+      "--python-executable": "program"
+    },
+    "examples": [
+      ["mypy src", "read-only"],
+      ["mypy src --junit-xml report.xml", "write-local"],
+      ["mypy src --junit-xml /tmp/r.xml", "destructive"]
+    ]
+  },
+  "shellcheck": "read-only",
+  "hadolint": "read-only",
+  "golangci-lint": {
+    "class": "read-only",
+    "reason": "runs Go linters",
+    "flags": {"--fix": {"class": "write-local", "reason": "fixes files"}},
+    "examples": [["golangci-lint run ./...", "read-only"], ["golangci-lint run --fix", "write-local"]]
+  },
+  "eslint": {
+    "class": "read-only",
+    "reason": "lints JavaScript",
+    "flags": {
+      "--fix": {"class": "write-local", "reason": "fixes files"},
+      "--init": {"class": "arbitrary-code", "reason": "installs packages"}
+    },
+    "options": {"-o": "writes", "--output-file": "writes", "-c": "reads", "--config": "reads"},
+    "examples": [
+      ["eslint src", "read-only"],
+      ["eslint --fix src", "write-local"],
+      ["eslint -o report.txt src", "write-local"]
+    ]
+  },
+  "prettier": {
+    "class": "read-only",
+    "reason": "formats files (prints the result)",
+    "flags": {
+      "--write": {"class": "write-local", "reason": "rewrites the files"},
+      "-w": {"class": "write-local", "reason": "rewrites the files"}
+    },
+    "valueFlags": ["--config", "--trailing-comma", "--parser", "--ignore-path"],
+    "examples": [["prettier src/a.js", "read-only"], ["prettier --write src", "write-local"]]
+  },
+  "tsc": {
+    "class": "write-local",
+    "reason": "compiles TypeScript",
+    "flags": {"--noEmit": "read-only", "--version": "read-only", "--help": "read-only"},
+    "valueFlags": ["-t", "--target", "-p", "--project", "--module"],
+    "options": {"--outFile": "writes", "--outDir": "writes"},
+    "words": {"@*": {"class": "unknown", "reason": "reads its arguments from a file"}},
+    "examples": [
+      ["tsc", "write-local"],
+      ["tsc --noEmit", "read-only"],
+      ["tsc --outDir /tmp/out", "destructive"],
+      ["tsc @args.txt", "unknown"]
+    ]
+  },
+  "esbuild": {
+    "class": "write-local",
+    "reason": "bundles JavaScript",
+    "options": {"--outfile": "writes", "--outdir": "writes"},
+    "flags": {"--serve*": {"class": "egress", "reason": "serves files over HTTP"}},
+    "examples": [
+      ["esbuild app.ts --bundle --outfile=dist/app.js", "write-local"],
+      ["esbuild app.ts --serve=8000", "egress"]
+    ]
+  },
+  "jest": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's tests",
+    "flags": {"--help": "read-only", "--version": "read-only", "--listTests": "read-only"},
+    "examples": [["jest", "arbitrary-code"], ["jest --help", "read-only"]]
+  },
+  "vitest": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's tests",
+    "flags": {"--help": "read-only", "--version": "read-only"},
+    "examples": [["vitest run", "arbitrary-code"], ["vitest --version", "read-only"]]
+  },
+  "playwright": {
+    "class": "arbitrary-code",
+    "reason": "runs browser tests",
+    "sub": {
+      "install": {"class": "arbitrary-code", "reason": "downloads and installs browsers"},
+      "show-report": {"class": "egress", "reason": "serves a report over HTTP"}
+    },
+    "examples": [["playwright test", "arbitrary-code"], ["playwright --version", "read-only"]],
+    "flags": {"--version": "read-only"}
+  },
+  "cypress": {
+    "class": "arbitrary-code",
+    "reason": "runs browser tests",
+    "sub": {"verify": "read-only", "version": "read-only", "info": "read-only"},
+    "examples": [["cypress run", "arbitrary-code"], ["cypress version", "read-only"]]
+  },
+  "tox": {
+    "class": "arbitrary-code",
+    "reason": "builds environments and runs the project's tests",
+    "flags": {"-l": "read-only", "--listenvs": "read-only", "--version": "read-only"},
+    "examples": [["tox -e py312", "arbitrary-code"], ["tox -l", "read-only"]]
+  },
+  "nox": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's sessions",
+    "flags": {"-l": "read-only", "--list": "read-only"},
+    "examples": [["nox -s tests", "arbitrary-code"], ["nox -l", "read-only"]]
+  },
+  "coverage": {
+    "class": "arbitrary-code",
+    "reason": "runs a program under coverage",
+    "sub": {
+      "report": "read-only",
+      "html": {"class": "write-local", "reason": "writes a report"},
+      "xml": {"class": "write-local", "reason": "writes a report"},
+      "json": {"class": "write-local", "reason": "writes a report"},
+      "erase": {"class": "write-local", "reason": "removes the coverage data"},
+      "combine": "write-local",
+      "debug": "read-only"
+    },
+    "examples": [
+      ["coverage run -m pytest", "arbitrary-code"],
+      ["coverage report", "read-only"],
+      ["coverage html", "write-local"]
+    ]
+  },
+  "pre-commit": {
+    "class": "arbitrary-code",
+    "reason": "runs the repository's hooks",
+    "sub": {
+      "install": {"class": "destructive", "reason": "installs a hook in .git"},
+      "uninstall": {"class": "destructive", "reason": "removes a hook from .git"},
+      "autoupdate": {"class": "egress", "reason": "updates the hooks' versions from their repositories"},
+      "clean": {"class": "destructive", "reason": "deletes its cache in the home directory"},
+      "validate-config": "read-only"
+    },
+    "examples": [
+      ["pre-commit run --all-files", "arbitrary-code"],
+      ["pre-commit install", "destructive"],
+      ["pre-commit validate-config", "read-only"]
+    ],
+    "flags": {"--version": "read-only"}
+  },
+  "pdm": {
+    "class": "arbitrary-code",
+    "reason": "installs or runs Python code",
+    "sub": {
+      "list": "read-only",
+      "show": "read-only",
+      "info": "read-only",
+      "lock": {"class": "egress", "reason": "resolves dependencies"},
+      "init": {"class": "write-local", "reason": "creates a project"},
+      "remove": {"class": "destructive", "reason": "removes a dependency"},
+      "export": "read-only",
+      "config": {"class": "read-only"}
+    },
+    "examples": [["pdm install", "arbitrary-code"], ["pdm list", "read-only"], ["pdm remove requests", "destructive"]]
+  },
+  "hatch": {
+    "class": "arbitrary-code",
+    "reason": "builds or runs Python projects",
+    "sub": {
+      "version": "read-only",
+      "status": "read-only",
+      "new": {"class": "write-local", "reason": "creates a project"},
+      "clean": "write-local",
+      "publish": {"class": "egress", "reason": "uploads packages"}
+    },
+    "examples": [["hatch run test", "arbitrary-code"], ["hatch version", "read-only"], ["hatch publish", "egress"]]
+  },
+  "twine": {
+    "class": "egress",
+    "reason": "uploads packages",
+    "sub": {"check": "read-only"},
+    "examples": [["twine upload dist/*", "egress"], ["twine check dist/*", "read-only"]]
+  },
+  "virtualenv": {
+    "class": "write-local",
+    "reason": "creates a Python environment",
+    "options": {"-p": "program", "--python": "program"},
+    "examples": [["virtualenv .venv", "write-local"], ["virtualenv -p python3 .venv", "arbitrary-code"]]
+  },
+  "pyenv": {
+    "class": "read-only",
+    "reason": "manages Python versions",
+    "sub": {
+      "install": {
+        "class": "arbitrary-code",
+        "reason": "downloads and builds Python",
+        "flags": {"--list": "read-only", "-l": "read-only"}
+      },
+      "uninstall": {"class": "destructive", "reason": "removes a Python version"},
+      "global": {"class": "destructive", "reason": "changes the Python every project uses", "noArgs": "read-only"},
+      "local": {"class": "write-local", "reason": "sets the project's Python version", "noArgs": "read-only"},
+      "shell": {"class": "arbitrary-code", "reason": "changes what python runs in the shell"},
+      "exec": {"class": "arbitrary-code", "reason": "runs a program"},
+      "rehash": "write-local"
+    },
+    "examples": [
+      ["pyenv versions", "read-only"],
+      ["pyenv install 3.12.1", "arbitrary-code"],
+      ["pyenv global 3.12.1", "destructive"],
+      ["pyenv local 3.12.1", "write-local"]
+    ]
+  },
+  "nvm": {
+    "class": "arbitrary-code",
+    "reason": "installs or switches Node.js versions",
+    "sub": {
+      "ls": "read-only",
+      "list": "read-only",
+      "current": "read-only",
+      "version": "read-only",
+      "which": "read-only",
+      "ls-remote": {"class": "egress", "reason": "lists versions from the Node.js site"},
+      "uninstall": {"class": "destructive", "reason": "removes a Node.js version"}
+    },
+    "examples": [["nvm ls", "read-only"], ["nvm install 20", "arbitrary-code"], ["nvm uninstall 18", "destructive"]]
+  },
+  "fnm": {
+    "class": "arbitrary-code",
+    "reason": "installs or switches Node.js versions",
+    "sub": {
+      "list": "read-only",
+      "ls": "read-only",
+      "current": "read-only",
+      "list-remote": {"class": "egress", "reason": "lists versions"},
+      "uninstall": {"class": "destructive", "reason": "removes a Node.js version"},
+      "env": "read-only"
+    },
+    "examples": [["fnm list", "read-only"], ["fnm install 20", "arbitrary-code"]]
+  },
+  "volta": {
+    "class": "arbitrary-code",
+    "reason": "installs JavaScript tools",
+    "sub": {
+      "list": "read-only",
+      "which": "read-only",
+      "uninstall": {"class": "destructive", "reason": "removes a tool"}
+    },
+    "examples": [["volta list", "read-only"], ["volta install node@20", "arbitrary-code"]]
+  },
+  "corepack": {
+    "class": "arbitrary-code",
+    "reason": "installs package managers",
+    "sub": {"disable": {"class": "destructive", "reason": "removes the shims"}},
+    "examples": [["corepack enable", "arbitrary-code"], ["corepack --version", "read-only"]],
+    "flags": {"--version": "read-only"}
+  },
+  "vite": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's build or development server (its configuration is code)",
+    "flags": {"--version": "read-only", "--help": "read-only"},
+    "examples": [["vite build", "arbitrary-code"], ["vite --version", "read-only"]]
+  },
+  "webpack": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's build (its configuration is code)",
+    "flags": {"--version": "read-only", "--help": "read-only"},
+    "examples": [["webpack --mode production", "arbitrary-code"], ["webpack --version", "read-only"]]
+  },
+  "nx": {
+    "class": "arbitrary-code",
+    "reason": "runs the workspace's tasks",
+    "sub": {"show": "read-only", "graph": "read-only"},
+    "examples": [["nx run-many -t test", "arbitrary-code"], ["nx show projects", "read-only"]],
+    "flags": {"--version": "read-only"}
+  },
+  "turbo": {
+    "class": "arbitrary-code",
+    "reason": "runs the workspace's tasks",
+    "flags": {"--dry-run*": {"class": "read-only", "dryRun": true}, "--version": "read-only"},
+    "examples": [["turbo run build", "arbitrary-code"], ["turbo run build --dry-run", "read-only"]]
+  },
+  "lerna": {
+    "class": "arbitrary-code",
+    "reason": "runs the packages' scripts",
+    "sub": {
+      "list": "read-only",
+      "ls": "read-only",
+      "changed": "read-only",
+      "diff": "read-only",
+      "publish": {"class": "arbitrary-code", "reason": "runs scripts and uploads packages"}
+    },
+    "examples": [["lerna run test", "arbitrary-code"], ["lerna list", "read-only"]]
+  },
+  "bazel": {
+    "class": "arbitrary-code",
+    "reason": "builds and runs targets",
+    "sub": {
+      "query": "read-only",
+      "cquery": "read-only",
+      "info": "read-only",
+      "version": "read-only",
+      "help": "read-only",
+      "clean": {
+        "class": "write-local",
+        "reason": "removes build output",
+        "flags": {"--expunge": {"class": "destructive", "reason": "removes the whole output base"}}
+      },
+      "shutdown": {"class": "destructive", "reason": "stops the build server"}
+    },
+    "examples": [
+      ["bazel build //...", "arbitrary-code"],
+      ["bazel query //...", "read-only"],
+      ["bazel clean", "write-local"]
+    ]
+  },
+  "ninja": {
+    "class": "arbitrary-code",
+    "reason": "runs the build's commands",
+    "flags": {"-n": {"class": "read-only", "dryRun": true}, "--version": "read-only"},
+    "valueFlags": ["-C", "-j", "-f", "-l", "-k", "-d", "-w"],
+    "options": {"-t": "none"},
+    "examples": [["ninja -C build", "arbitrary-code"], ["ninja -n", "read-only"]]
+  },
+  "meson": {
+    "class": "arbitrary-code",
+    "reason": "configures or runs the build",
+    "sub": {
+      "introspect": "read-only",
+      "configure": {"class": "write-local", "reason": "changes the build's options", "noArgs": "read-only"}
+    },
+    "examples": [["meson setup build", "arbitrary-code"], ["meson introspect build --targets", "read-only"]],
+    "flags": {"--version": "read-only"}
+  },
+  "just": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's recipes",
+    "flags": {
+      "-l": "read-only",
+      "--list": "read-only",
+      "--summary": "read-only",
+      "--show": "read-only",
+      "-n": {"class": "read-only", "dryRun": true},
+      "--dry-run": {"class": "read-only", "dryRun": true}
+    },
+    "examples": [["just test", "arbitrary-code"], ["just --list", "read-only"]]
+  },
+  "task": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's tasks",
+    "flags": {
+      "-l": "read-only",
+      "--list": "read-only",
+      "--list-all": "read-only",
+      "-n": {"class": "read-only", "dryRun": true},
+      "--dry": {"class": "read-only", "dryRun": true}
+    },
+    "examples": [["task build", "arbitrary-code"], ["task --list", "read-only"]]
+  },
+  "lazygit": {"class": "arbitrary-code", "reason": "an interactive git interface, which can run commands"},
+  "tig": "read-only",
+  "ffprobe": {
+    "class": "read-only",
+    "reason": "reads media files",
+    "words": {"http*": {"class": "egress", "reason": "reads from the network"}},
+    "examples": [["ffprobe video.mp4", "read-only"], ["ffprobe https://example.com/a.mp4", "egress"]]
+  },
+  "magick": {
+    "class": "write-local",
+    "reason": "converts images",
+    "aliases": ["convert"],
+    "words": {"http*": {"class": "egress", "reason": "reads from the network"}},
+    "examples": [["magick a.png b.jpg", "write-local"], ["magick https://example.com/a.png b.jpg", "egress"]]
+  },
+  "pandoc": {
+    "class": "write-local",
+    "reason": "converts documents",
+    "flags": {"--list*": "read-only", "--version": "read-only"},
+    "options": {
+      "-o": "writes",
+      "--output": "writes",
+      "-L": {"class": "arbitrary-code", "value": "reads", "reason": "runs a Lua filter"},
+      "--lua-filter": {"class": "arbitrary-code", "value": "reads", "reason": "runs a Lua filter"},
+      "-F": {"class": "arbitrary-code", "value": "program", "reason": "runs a filter program"},
+      "--filter": {"class": "arbitrary-code", "value": "program", "reason": "runs a filter program"},
+      "-f": "none",
+      "--from": "none",
+      "-t": "none",
+      "--to": "none",
+      "--pdf-engine": "program"
+    },
+    "words": {"http*": {"class": "egress", "reason": "reads from the network"}},
+    "examples": [
+      ["pandoc a.md -o a.pdf", "write-local"],
+      ["pandoc --list-input-formats", "read-only"],
+      ["pandoc a.md -L f.lua -o b.html", "arbitrary-code"]
+    ]
+  },
+  "jupyter": {
+    "class": "arbitrary-code",
+    "reason": "runs notebook code, or a server that does",
+    "sub": {
+      "nbconvert": {
+        "class": "write-local",
+        "reason": "converts a notebook",
+        "flags": {"--execute": {"class": "arbitrary-code", "reason": "runs the notebook"}}
+      },
+      "notebook": {
+        "class": "arbitrary-code",
+        "reason": "starts a notebook server, which runs code",
+        "sub": {"list": "read-only", "stop": {"class": "destructive", "reason": "stops a server"}}
+      },
+      "server": {
+        "class": "arbitrary-code",
+        "reason": "starts a notebook server, which runs code",
+        "sub": {"list": "read-only", "stop": {"class": "destructive", "reason": "stops a server"}}
+      },
+      "kernelspec": {
+        "class": "read-only",
+        "sub": {
+          "install": {"class": "arbitrary-code", "reason": "installs a kernel"},
+          "remove": {"class": "destructive", "reason": "removes a kernel"}
+        }
+      }
+    },
+    "examples": [
+      ["jupyter lab", "arbitrary-code"],
+      ["jupyter notebook list", "read-only"],
+      ["jupyter nbconvert --to html a.ipynb", "write-local"]
+    ],
+    "flags": {"--version": "read-only"}
+  }
+}

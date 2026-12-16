@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "curblane-client"
+version = "0.1.0"
+description = "Python client for curblane-server: guardrails for AI agents (inbound content, tool calls, answers)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+dependencies = []   # standard library only
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+
+[project.urls]
+Documentation = "https://github.com/intel/curblane/blob/main/docs/rest-api.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]

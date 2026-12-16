@@ -1,0 +1,433 @@
+{
+  "$comment": "Package managers and build tools.",
+  "make": "arbitrary-code",
+  "npx": "arbitrary-code",
+  "java": "arbitrary-code",
+  "brew": {
+    "class": "arbitrary-code",
+    "sub": {
+      "list": "read-only",
+      "info": "read-only",
+      "search": "read-only",
+      "uninstall": "destructive",
+      "remove": "destructive"
+    },
+    "examples": [
+      ["brew list", "read-only"],
+      ["brew info node", "read-only"],
+      ["brew install node", "arbitrary-code"],
+      ["brew uninstall node", "destructive"]
+    ]
+  },
+  "npm": {
+    "class": "unknown",
+    "sub": {
+      "init": "write-local",
+      "create": "arbitrary-code",
+      "i": "arbitrary-code",
+      "install": "arbitrary-code",
+      "add": "arbitrary-code",
+      "ci": "arbitrary-code",
+      "update": "arbitrary-code",
+      "up": "arbitrary-code",
+      "upgrade": "arbitrary-code",
+      "rebuild": "arbitrary-code",
+      "r": "write-local",
+      "rm": "write-local",
+      "remove": "write-local",
+      "uninstall": "write-local",
+      "un": "write-local",
+      "ls": "read-only",
+      "list": "read-only",
+      "ll": "read-only",
+      "view": "read-only",
+      "info": "read-only",
+      "show": "read-only",
+      "search": "egress",
+      "outdated": "read-only",
+      "help": "read-only",
+      "explain": "read-only",
+      "why": "read-only",
+      "audit": {"class": "read-only", "sub": {"fix": "arbitrary-code"}},
+      "run": "arbitrary-code",
+      "run-script": "arbitrary-code",
+      "start": "arbitrary-code",
+      "test": "arbitrary-code",
+      "t": "arbitrary-code",
+      "exec": "arbitrary-code",
+      "x": "arbitrary-code",
+      "publish": "egress",
+      "config": {"class": "write-local", "sub": {"get": "read-only", "list": "read-only", "ls": "read-only"}}
+    },
+    "flags": {"--version": "read-only", "-v": "read-only"},
+    "examples": [
+      ["npm ls", "read-only"],
+      ["npm init -y", "write-local"],
+      ["npm install", "arbitrary-code"],
+      ["npm run build", "arbitrary-code"],
+      ["npm audit", "read-only"],
+      ["npm audit fix", "arbitrary-code"],
+      ["npm publish", "egress"],
+      ["npm --version", "read-only"]
+    ]
+  },
+  "pnpm": {
+    "class": "arbitrary-code",
+    "sub": {"ls": "read-only", "list": "read-only", "why": "read-only"},
+    "examples": [["pnpm ls", "read-only"], ["pnpm install", "arbitrary-code"], ["pnpm why react", "read-only"]]
+  },
+  "yarn": {
+    "class": "arbitrary-code",
+    "sub": {"list": "read-only", "info": "read-only", "why": "read-only"},
+    "examples": [["yarn list", "read-only"], ["yarn why react", "read-only"], ["yarn install", "arbitrary-code"]]
+  },
+  "pip": {
+    "class": "unknown",
+    "sub": {
+      "install": "arbitrary-code",
+      "download": "egress",
+      "uninstall": "destructive",
+      "freeze": "read-only",
+      "list": "read-only",
+      "show": "read-only",
+      "check": "read-only",
+      "help": "read-only",
+      "search": "egress",
+      "config": "write-local",
+      "cache": "write-local"
+    },
+    "flags": {"--version": "read-only", "-V": "read-only"},
+    "examples": [
+      ["pip list", "read-only"],
+      ["pip install requests", "arbitrary-code"],
+      ["pip download requests", "egress"],
+      ["pip uninstall requests", "destructive"],
+      ["pip --version", "read-only"]
+    ]
+  },
+  "cargo": {
+    "class": "arbitrary-code",
+    "sub": {
+      "search": "egress",
+      "add": "egress",
+      "fetch": "egress",
+      "update": "egress",
+      "install": {"class": "arbitrary-code", "flags": {"--list": "read-only"}},
+      "uninstall": "destructive",
+      "init": "write-local",
+      "new": "write-local",
+      "fmt": "write-local",
+      "remove": "write-local",
+      "rm": "write-local",
+      "tree": "read-only",
+      "metadata": "read-only",
+      "version": "read-only",
+      "help": "read-only",
+      "locate-project": "read-only",
+      "clean": "write-local"
+    },
+    "flags": {"--version": "read-only", "-V": "read-only", "--list": "read-only", "--help": "read-only"},
+    "examples": [
+      ["cargo build", "arbitrary-code"],
+      ["cargo test", "arbitrary-code"],
+      ["cargo fmt", "write-local"],
+      ["cargo tree", "read-only"],
+      ["cargo add serde", "egress"],
+      ["cargo uninstall ripgrep", "destructive"]
+    ]
+  },
+  "go": {
+    "class": "arbitrary-code",
+    "sub": {
+      "build": "egress",
+      "get": "egress",
+      "fmt": "write-local",
+      "vet": "read-only",
+      "list": "read-only",
+      "doc": "read-only",
+      "version": "read-only",
+      "help": "read-only",
+      "clean": "write-local",
+      "env": {"class": "read-only", "flags": {"-w": "destructive", "-u": "destructive"}},
+      "mod": {
+        "class": "unknown",
+        "sub": {
+          "init": "write-local",
+          "tidy": "egress",
+          "download": "egress",
+          "graph": "read-only",
+          "why": "read-only",
+          "verify": "read-only",
+          "edit": "write-local",
+          "vendor": "egress"
+        }
+      }
+    },
+    "examples": [
+      ["go vet ./...", "read-only"],
+      ["go fmt ./...", "write-local"],
+      ["go test ./...", "arbitrary-code"],
+      ["go build ./cmd/x", "egress"],
+      ["go mod tidy", "egress"],
+      ["go env -w GOPROXY=direct", "destructive"]
+    ]
+  },
+  "mvn": {"class": "arbitrary-code", "flags": {"-v": "read-only", "--version": "read-only"}},
+  "gradle": {"class": "arbitrary-code", "flags": {"-v": "read-only", "--version": "read-only"}},
+  "gradlew": {"class": "arbitrary-code", "flags": {"-v": "read-only", "--version": "read-only"}},
+  "gem": {
+    "class": "arbitrary-code",
+    "sub": {
+      "search": "egress",
+      "query": "egress",
+      "list": "read-only",
+      "info": "read-only",
+      "help": "read-only",
+      "env": "read-only",
+      "uninstall": "destructive",
+      "cleanup": "destructive"
+    },
+    "examples": [
+      ["gem list", "read-only"],
+      ["gem install rails", "arbitrary-code"],
+      ["gem uninstall rails", "destructive"],
+      ["gem search rails", "egress"]
+    ]
+  },
+  "pipx": {
+    "class": "arbitrary-code",
+    "sub": {"list": "read-only", "environment": "read-only", "uninstall": "destructive", "uninstall-all": "destructive"},
+    "examples": [
+      ["pipx list", "read-only"],
+      ["pipx install black", "arbitrary-code"],
+      ["pipx uninstall black", "destructive"]
+    ]
+  },
+  "poetry": {
+    "class": "arbitrary-code",
+    "sub": {
+      "new": "write-local",
+      "init": "write-local",
+      "version": "write-local",
+      "show": "read-only",
+      "check": "read-only",
+      "lock": "egress",
+      "search": "egress",
+      "config": {"class": "write-local", "flags": {"--list": "read-only"}},
+      "env": {"class": "unknown", "sub": {"info": "read-only", "list": "read-only"}}
+    },
+    "flags": {"--version": "read-only", "-V": "read-only"},
+    "examples": [
+      ["poetry show", "read-only"],
+      ["poetry install", "arbitrary-code"],
+      ["poetry lock", "egress"],
+      ["poetry init", "write-local"],
+      ["poetry config --list", "read-only"]
+    ]
+  },
+  "gcc": {
+    "class": "write-local",
+    "reason": "writes its output next to the sources",
+    "aliases": ["cc", "g++", "c++", "clang", "clang++"],
+    "flags": {
+      "-fplugin*": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "-wrapper": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "-B*": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "-specs*": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "--specs*": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "-load*": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "-Xclang": {"class": "arbitrary-code", "reason": "loads or runs a program"},
+      "--version": "read-only",
+      "-dumpversion": "read-only",
+      "--help": "read-only",
+      "-v": "read-only"
+    },
+    "options": {"-o": "writes"},
+    "examples": [
+      ["gcc -O2 main.c", "write-local"],
+      ["gcc -o build/app main.c", "write-local"],
+      ["gcc -o /usr/local/bin/app main.c", "destructive"],
+      ["gcc -fplugin=./x.so main.c", "arbitrary-code"],
+      ["clang --version", "read-only"]
+    ]
+  },
+  "uv": {
+    "class": "arbitrary-code",
+    "reason": "installs or runs Python code",
+    "valueFlags": ["-p", "--python", "--with", "--project", "--directory", "--index-url", "--group", "--extra"],
+    "sub": {
+      "init": {"class": "write-local", "reason": "creates a project", "paths": "all"},
+      "venv": {"class": "write-local", "reason": "creates a virtual environment"},
+      "lock": {"class": "egress", "reason": "resolves dependencies from the package index"},
+      "tree": "read-only",
+      "version": "read-only",
+      "help": "read-only",
+      "remove": {"class": "destructive", "reason": "removes a dependency"},
+      "add": {"class": "arbitrary-code", "reason": "installs a package, whose build may run code"},
+      "pip": {
+        "class": "arbitrary-code",
+        "sub": {
+          "list": "read-only",
+          "freeze": "read-only",
+          "show": "read-only",
+          "uninstall": {"class": "destructive", "reason": "removes a package"}
+        }
+      },
+      "python": {"class": "arbitrary-code", "sub": {"list": "read-only", "find": "read-only"}},
+      "cache": {
+        "class": "read-only",
+        "sub": {
+          "clean": {"class": "destructive", "reason": "deletes the cache in the home directory"},
+          "prune": {"class": "destructive", "reason": "deletes the cache in the home directory"}
+        }
+      }
+    },
+    "examples": [
+      ["uv run pytest", "arbitrary-code"],
+      ["uv sync", "arbitrary-code"],
+      ["uv lock", "egress"],
+      ["uv tree", "read-only"],
+      ["uv init demo", "write-local"],
+      ["uv remove requests", "destructive"],
+      ["uv pip list", "read-only"]
+    ]
+  },
+  "uvx": {"class": "arbitrary-code", "reason": "runs a tool from a package, downloading it if needed"},
+  "conda": {
+    "class": "arbitrary-code",
+    "reason": "installs or activates Python environments",
+    "aliases": ["mamba", "micromamba"],
+    "valueFlags": ["-n", "--name", "-p", "--prefix", "-c", "--channel"],
+    "sub": {
+      "list": "read-only",
+      "info": "read-only",
+      "search": {"class": "egress", "reason": "searches the package channels"},
+      "remove": {"class": "destructive", "reason": "removes packages or an environment"},
+      "uninstall": {"class": "destructive", "reason": "removes packages"},
+      "clean": {"class": "destructive", "reason": "deletes caches outside the project"},
+      "config": {
+        "class": "destructive",
+        "reason": "changes ~/.condarc",
+        "flags": {"--show": "read-only", "--get": "read-only"}
+      },
+      "env": {
+        "class": "arbitrary-code",
+        "sub": {
+          "list": "read-only",
+          "export": "read-only",
+          "remove": {"class": "destructive", "reason": "removes an environment"}
+        }
+      }
+    },
+    "examples": [
+      ["conda list", "read-only"],
+      ["conda install numpy", "arbitrary-code"],
+      ["conda remove -n old --all", "destructive"],
+      ["conda env list", "read-only"],
+      ["conda clean -a", "destructive"]
+    ],
+    "flags": {"--version": "read-only"}
+  },
+  "rustup": {
+    "class": "arbitrary-code",
+    "reason": "installs or runs a Rust toolchain",
+    "sub": {
+      "show": "read-only",
+      "doc": "read-only",
+      "default": {"class": "destructive", "reason": "changes the default toolchain for every project"},
+      "override": {
+        "class": "read-only",
+        "sub": {
+          "set": {"class": "destructive", "reason": "changes the toolchain settings in the home directory"},
+          "unset": {"class": "destructive", "reason": "changes the toolchain settings in the home directory"},
+          "list": "read-only"
+        }
+      },
+      "toolchain": {
+        "class": "arbitrary-code",
+        "sub": {"list": "read-only", "uninstall": {"class": "destructive", "reason": "removes a toolchain"}}
+      },
+      "self": {
+        "class": "arbitrary-code",
+        "sub": {"uninstall": {"class": "destructive", "reason": "removes rustup and every toolchain"}}
+      }
+    },
+    "examples": [
+      ["rustup show", "read-only"],
+      ["rustup update", "arbitrary-code"],
+      ["rustup default nightly", "destructive"],
+      ["rustup toolchain list", "read-only"],
+      ["rustup run stable cargo build", "arbitrary-code"]
+    ],
+    "flags": {"--version": "read-only"}
+  },
+  "cmake": {
+    "class": "arbitrary-code",
+    "reason": "configures or builds the project (its CMake code and build commands run)",
+    "valueFlags": [
+      "--build",
+      "-S",
+      "-B",
+      "-G",
+      "-A",
+      "-T",
+      "--target",
+      "-t",
+      "--config",
+      "-j",
+      "--parallel",
+      "--preset",
+      "--install",
+      "--prefix",
+      "--component"
+    ],
+    "flags": {"--version": "read-only", "--help": "read-only", "--system-information": "read-only"},
+    "options": {"-P": {"class": "arbitrary-code", "reason": "runs a CMake script"}},
+    "sub": {
+      "echo": "read-only",
+      "cat": "read-only",
+      "sleep": "read-only",
+      "compare_files": "read-only",
+      "capabilities": "read-only",
+      "md5sum": "read-only",
+      "sha1sum": "read-only",
+      "sha256sum": "read-only",
+      "sha512sum": "read-only",
+      "environment": "read-only",
+      "copy": {"class": "write-local", "paths": "last"},
+      "copy_if_different": {"class": "write-local", "paths": "last"},
+      "copy_directory": {"class": "write-local", "paths": "last"},
+      "make_directory": {"class": "write-local", "paths": "all"},
+      "touch": {"class": "write-local", "paths": "all"},
+      "rename": {"class": "write-local", "paths": "all"},
+      "tar": {"class": "write-local", "reason": "packs or unpacks an archive"},
+      "rm": {"class": "destructive", "removes": "all"},
+      "remove": {"class": "destructive", "removes": "all"},
+      "remove_directory": {"class": "destructive", "removes": "all"},
+      "env": {"class": "read-only", "programAt": 0},
+      "time": {"class": "read-only", "programAt": 0},
+      "chdir": {"class": "read-only", "programAt": 1}
+    },
+    "examples": [
+      ["cmake -S . -B build", "arbitrary-code"],
+      ["cmake --build build --config Release", "arbitrary-code"],
+      ["cmake --version", "read-only"],
+      ["cmake -E make_directory out", "write-local"],
+      ["cmake -E rm -rf build", "destructive"],
+      ["cmake -E echo hi", "read-only"],
+      ["cmake -E env FOO=1 ls", "read-only"]
+    ]
+  },
+  "ctest": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's tests",
+    "valueFlags": ["-C", "--build-config", "-R", "-E", "-L", "-j", "--parallel", "--test-dir", "--timeout", "-I"],
+    "flags": {
+      "-N": {"class": "read-only", "dryRun": true},
+      "--show-only*": {"class": "read-only", "dryRun": true},
+      "--version": "read-only"
+    },
+    "examples": [["ctest --test-dir build -C Release", "arbitrary-code"], ["ctest --test-dir build -N", "read-only"]]
+  },
+  "vswhere": {"class": "read-only", "reason": "finds Visual Studio installations"}
+}

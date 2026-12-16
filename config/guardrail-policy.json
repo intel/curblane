@@ -1,0 +1,63 @@
+{
+  "version": 2,
+  "failMode": "open",
+  "screenUserInput": false,
+  "approvalGate": { "flagged": true, "destructive": true },
+  "checks": {
+    "content-flood":    { "on": true,  "at": ["inbound"], "maxRepeats": 3 },
+    "output-size":      { "on": true,  "at": ["inbound"], "maxChars": 24000 },
+    "context-budget":   { "on": true,  "at": ["inbound"], "maxTurnChars": 96000 },
+    "prompt-injection": { "on": true,  "at": ["inbound"], "armsSuspicion": true },
+    "pii":              { "on": true,  "at": ["inbound", "outbound"],
+                          "inboundAction": "flag", "outboundAction": "modify",
+                          "gate": false },
+
+    "exfil": {
+      "on": true,
+      "at": ["tool_call"],
+      "action": "escalate",
+      "useAnnotations": true,
+      "scanSecrets": true,
+      "containmentDowngrades": true,
+      "toolNameMatches": ["^web-search$", "^search-browser$", "^open-page$",
+                          "^generate-image$", "^modify-image$", "^mcp:"],
+      "fields": ["query", "prompt", "message", "text", "input", "content",
+                 "body", "url", "args", "arguments", "properties", "q"]
+    },
+
+    "destructive": {
+      "on": true,
+      "at": ["tool_call"],
+      "rules": [
+        { "toolNameMatches": "^mcp:(.*[^a-z0-9])?(delete|remove|rm|drop|destroy|truncate|wipe|purge)([^a-z0-9]|$)",
+          "action": "escalate", "reason": "This MCP tool may permanently delete data." },
+        { "toolNameMatches": "^mcp:(.*[^a-z0-9])?(reset|nuke|format_?(disk|drive|volume|partition)|mkfs|overwrite)([^a-z0-9]|$)",
+          "action": "block", "reason": "This MCP tool performs an irreversible destructive operation." },
+        { "toolNameMatches": "^workspace\\.apply-diff$",
+          "action": "escalate", "reason": "This will apply a diff and modify workspace files." },
+        { "toolNameMatches": "^workspace\\.delete",
+          "action": "escalate", "reason": "This will delete files from your workspace." },
+        { "toolNameMatches": "^edit-file$",
+          "action": "escalate", "reason": "This will edit a file." },
+        { "toolNameMatches": "-(kill|stop|terminate)$",
+          "action": "escalate", "reason": "This tool may terminate a running process." }
+      ]
+    },
+
+    "tool-gate": {
+      "on": true,
+      "at": ["tool_call"],
+      "action": "escalate",
+      "webmcpAction": "flag",
+      "onlyWhenTurnSuspicious": true,
+      "containmentDowngrades": true,
+      "trustReducingHintsFrom": ["first-party", "webmcp"]
+    },
+
+    "refusal-review":   { "on": true,  "at": ["outbound"] },
+
+    "semantic":         { "on": false, "at": ["inbound", "outbound"],
+                          "threshold": 0.8, "action": "flag",
+                          "armsSuspicion": true }
+  }
+}

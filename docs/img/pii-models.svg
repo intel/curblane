@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 570" width="1200" height="570" role="img" aria-labelledby="t d">
+  <title id="t">PII models behind Curblane: accuracy against time</title>
+  <desc id="d">A scatter plot with a logarithmic time axis. Curblane's built-in detectors score 0.32 in 0.05 ms. With a model added: spaCy 0.64 at 12 ms, a small BERT PII model 0.76 at 17 ms, GLiNER 0.69 at 186 ms and PII-Tracer 0.77 at 1,980 ms on a CPU or 37 ms on an Arc B580 GPU. Presidio scores 0.62 at 17 ms.</desc>
+  <style>
+    text { font-family: "Intel Clear", "Intel One Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .eyebrow { fill: #0068B5; font-size: 15px; font-weight: 600; letter-spacing: 0.16em; }
+    .tick { fill: #5B6B82; font-size: 13px; }
+    .axis { fill: #5B6B82; font-size: 14px; }
+    .hint { fill: #1E9E57; font-size: 13px; font-weight: 600; }
+    .pt { fill: #1B2A41; font-size: 15px; }
+    .note { fill: #1B2A41; font-size: 16px; }
+    .noteTitle { fill: #0068B5; font-size: 16px; font-weight: 700; }
+    .src { fill: #5B6B82; font-size: 13px; }
+  </style>
+  <rect width="1200" height="570" rx="22" fill="#FFFFFF" stroke="#D5DBE3" stroke-width="1.5"/>
+  <rect x="48" y="30" width="56" height="5" fill="#0068B5"/>
+  <text class="eyebrow" x="48" y="62">THE MODEL BEHIND NAMES AND ADDRESSES</text>
+
+  <path d="M110 440.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="445.0" class="tick" text-anchor="end">0.3</text>
+  <path d="M110 374.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="379.0" class="tick" text-anchor="end">0.4</text>
+  <path d="M110 308.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="313.0" class="tick" text-anchor="end">0.5</text>
+  <path d="M110 242.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="247.0" class="tick" text-anchor="end">0.6</text>
+  <path d="M110 176.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="181.0" class="tick" text-anchor="end">0.7</text>
+  <path d="M110 110.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="115.0" class="tick" text-anchor="end">0.8</text>
+  <path d="M175.3 110V440" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="175.3" y="464" class="tick" text-anchor="middle">0.1 ms</text>
+  <path d="M300.2 110V440" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="300.2" y="464" class="tick" text-anchor="middle">1 ms</text>
+  <path d="M425.1 110V440" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="425.1" y="464" class="tick" text-anchor="middle">10 ms</text>
+  <path d="M549.9 110V440" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="549.9" y="464" class="tick" text-anchor="middle">100 ms</text>
+  <path d="M674.8 110V440" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="674.8" y="464" class="tick" text-anchor="middle">1 s</text>
+  <text x="110" y="92" class="axis">Mean F1 over five datasets, "any" overlap</text>
+  <text x="750" y="492" class="axis" text-anchor="end">Median time per document, one CPU core</text>
+  <text x="124" y="120" class="hint">up and to the left is better</text>
+  <circle cx="137.7" cy="426.8" r="8" fill="#5B6B82" fill-opacity="0.22"/>
+  <circle cx="137.7" cy="426.8" r="5" fill="#5B6B82"/>
+  <text x="151.7" y="431.8" class="pt" text-anchor="start">Curblane built-in, no model</text>
+  <circle cx="434.9" cy="215.6" r="8" fill="#0068B5" fill-opacity="0.22"/>
+  <circle cx="434.9" cy="215.6" r="5" fill="#0068B5"/>
+  <text x="422.9" y="220.6" class="pt" text-anchor="end">spaCy</text>
+  <circle cx="453.8" cy="228.8" r="8" fill="#F2A900" fill-opacity="0.22"/>
+  <circle cx="453.8" cy="228.8" r="5" fill="#F2A900"/>
+  <text x="467.8" y="246.8" class="pt" text-anchor="start">Presidio</text>
+  <circle cx="453.8" cy="136.4" r="8" fill="#0068B5" fill-opacity="0.22"/>
+  <circle cx="453.8" cy="136.4" r="5" fill="#0068B5"/>
+  <text x="439.8" y="141.4" class="pt" text-anchor="end">Small BERT PII, 29M</text>
+  <circle cx="583.6" cy="182.6" r="8" fill="#0068B5" fill-opacity="0.22"/>
+  <circle cx="583.6" cy="182.6" r="5" fill="#0068B5"/>
+  <text x="597.6" y="187.6" class="pt" text-anchor="start">GLiNER, 290M</text>
+  <circle cx="711.9" cy="129.8" r="8" fill="#0068B5" fill-opacity="0.22"/>
+  <circle cx="711.9" cy="129.8" r="5" fill="#0068B5"/>
+  <text x="697.9" y="134.8" class="pt" text-anchor="end">PII-Tracer, 0.6B</text>
+  <path d="M701.9 115.8H508.0" stroke="#0068B5" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+  <path d="M508.0 115.8l7 -4m-7 4l7 4" stroke="#0068B5" stroke-width="1.5" fill="none"/>
+  <circle cx="496.0" cy="112.5" r="6" fill="#FFFFFF" stroke="#0068B5" stroke-width="2.5"/>
+  <text x="506.0" y="100" class="pt" text-anchor="start">PII-Tracer on a GPU, 37 ms</text>
+
+  <text class="noteTitle" x="880" y="150">Small BERT PII, on a CPU</text>
+  <text class="note" x="880" y="174">0.76 at 17 ms and 99 MB.</text>
+  <text class="note" x="880" y="196">English, ahead of Presidio.</text>
+
+  <text class="noteTitle" x="880" y="262">PII-Tracer, where there is a GPU</text>
+  <text class="note" x="880" y="286">The highest score, 0.77 to 0.78.</text>
+  <text class="note" x="880" y="308">Runs code from its repository.</text>
+
+  <text class="noteTitle" x="880" y="374">GLiNER, for several languages</text>
+  <text class="note" x="880" y="398">Most even across eight locales.</text>
+  <text class="note" x="880" y="420">Ten times slower than BERT.</text>
+
+  <text class="src" x="48" y="522">Five public datasets, 200 documents each, Curblane's detectors joined with the model. One Core i7-12700K core; the GPU point is a separate run on an Arc B580.</text>
+  <text class="src" x="48" y="544">Names and addresses come from the model you plug in behind --ner-url. Source: docs/pii-f1-benchmark.md.</text>
+</svg>

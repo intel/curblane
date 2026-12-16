@@ -1,0 +1,33 @@
+# Copyright (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+# Configure, build and run the stand-in host, then check what it would install.
+file(REMOVE_RECURSE ${BLD})
+function(_run)
+    execute_process(COMMAND ${ARGN} RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT rc EQUAL 0)
+        message(FATAL_ERROR "${ARGN} failed (${rc}):\n${out}\n${err}")
+    endif()
+endfunction()
+# (the CURBLANE_WITH_* values of the outer build arrive as -D options of this script: forward every one)
+set(_modules "")
+get_cmake_property(_vars VARIABLES)
+foreach(_v ${_vars})
+    if(_v MATCHES "^CURBLANE_WITH_")
+        list(APPEND _modules -D${_v}=${${_v}})
+    endif()
+endforeach()
+_run(${CMAKE_COMMAND} -S ${SRC} -B ${BLD} -G ${GENERATOR} -DCURBLANE_SOURCE_DIR=${CURBLANE_SOURCE_DIR} ${_modules})
+_run(${CMAKE_COMMAND} --build ${BLD} --config ${CONFIG} --target host)
+# the host's install tree must not gain curblane files
+file(GLOB_RECURSE scripts ${BLD}/curblane/*cmake_install.cmake)
+foreach(f ${scripts})
+    file(READ ${f} body)
+    if(body MATCHES "file[(]INSTALL|curblaneTargets|guardrail-policy")
+        message(FATAL_ERROR "embedding contract violated: ${f} contains install rules")
+    endif()
+endforeach()
+# and no GoogleTest was fetched
+if(EXISTS ${BLD}/_deps OR EXISTS ${BLD}/curblane/tests)
+    message(FATAL_ERROR "embedding contract violated: test dependencies were configured")
+endif()
+message(STATUS "embedding contract holds")

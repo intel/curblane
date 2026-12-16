@@ -1,0 +1,12 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+if(NOT TARGET nlohmann_json::nlohmann_json)
+    # The installed tree carries a vendored nlohmann/ header set; a consumer that
+    # already provides its own target will have satisfied this before find_package.
+    find_dependency(nlohmann_json QUIET)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/curblaneTargets.cmake")
+
+check_required_components(curblane)

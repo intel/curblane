@@ -1,0 +1,406 @@
+{
+  "$comment": "Container, cluster and cloud CLIs. Reading from a cluster or a cloud account is egress (it reaches another computer); changing it is egress too, deleting is destructive, and running code there is arbitrary-code.",
+  "kubectl": {
+    "class": "egress",
+    "reason": "talks to the cluster",
+    "valueFlags": [
+      "-n",
+      "--namespace",
+      "--context",
+      "--cluster",
+      "--user",
+      "-o",
+      "--output",
+      "-l",
+      "--selector",
+      "--kubeconfig",
+      "-c",
+      "--container",
+      "--field-selector",
+      "--sort-by",
+      "-s",
+      "--server",
+      "--as",
+      "--template",
+      "-p",
+      "--patch",
+      "--type",
+      "--image",
+      "--replicas",
+      "--port",
+      "--timeout"
+    ],
+    "options": {"-f": "reads", "--filename": "reads", "-k": "reads", "--kustomize": "reads"},
+    "sub": {
+      "get": {"class": "egress", "reason": "reads from the cluster"},
+      "describe": {"class": "egress", "reason": "reads from the cluster"},
+      "logs": {"class": "egress", "reason": "reads from the cluster"},
+      "top": {"class": "egress", "reason": "reads from the cluster"},
+      "events": {"class": "egress", "reason": "reads from the cluster"},
+      "explain": {"class": "egress", "reason": "reads from the cluster"},
+      "api-resources": {"class": "egress", "reason": "reads from the cluster"},
+      "cluster-info": {"class": "egress", "reason": "reads from the cluster"},
+      "version": {"class": "egress", "reason": "reads from the cluster", "flags": {"--client": "read-only"}},
+      "diff": {"class": "egress", "reason": "compares with the cluster"},
+      "auth": {"class": "egress", "reason": "asks the cluster"},
+      "apply": {"class": "egress", "reason": "changes the cluster"},
+      "create": {"class": "egress", "reason": "changes the cluster"},
+      "patch": {"class": "egress", "reason": "changes the cluster"},
+      "replace": {"class": "egress", "reason": "changes the cluster"},
+      "label": {"class": "egress", "reason": "changes the cluster"},
+      "annotate": {"class": "egress", "reason": "changes the cluster"},
+      "scale": {"class": "egress", "reason": "changes the cluster"},
+      "autoscale": {"class": "egress", "reason": "changes the cluster"},
+      "expose": {"class": "egress", "reason": "changes the cluster"},
+      "set": {"class": "egress", "reason": "changes the cluster"},
+      "rollout": {
+        "class": "egress",
+        "reason": "changes the cluster",
+        "sub": {
+          "status": {"class": "egress", "reason": "reads from the cluster"},
+          "history": {"class": "egress", "reason": "reads from the cluster"}
+        }
+      },
+      "cordon": {"class": "egress", "reason": "changes the cluster"},
+      "uncordon": {"class": "egress", "reason": "changes the cluster"},
+      "taint": {"class": "egress", "reason": "changes the cluster"},
+      "delete": {"class": "destructive", "reason": "deletes resources in the cluster"},
+      "drain": {"class": "destructive", "reason": "evicts every workload from a node"},
+      "edit": {"class": "arbitrary-code", "reason": "opens an editor"},
+      "exec": {"class": "arbitrary-code", "reason": "runs a command in a container"},
+      "run": {"class": "arbitrary-code", "reason": "starts a container"},
+      "debug": {"class": "arbitrary-code", "reason": "starts a debugging container"},
+      "attach": {"class": "arbitrary-code", "reason": "attaches to a running container"},
+      "cp": {"class": "egress", "reason": "copies files to or from a container"},
+      "port-forward": {"class": "egress", "reason": "opens a local port to the cluster"},
+      "proxy": {"class": "egress", "reason": "opens a local proxy to the cluster"},
+      "plugin": {"class": "read-only", "sub": {"list": "read-only"}},
+      "completion": "read-only",
+      "config": {
+        "class": "read-only",
+        "reason": "reads the local cluster configuration",
+        "sub": {
+          "view": "read-only",
+          "get-contexts": "read-only",
+          "current-context": "read-only",
+          "get-clusters": "read-only",
+          "use-context": {"class": "destructive", "reason": "changes the current context in ~/.kube/config"},
+          "set-context": {"class": "destructive", "reason": "changes ~/.kube/config"},
+          "set-cluster": {"class": "destructive", "reason": "changes ~/.kube/config"},
+          "set": {"class": "destructive", "reason": "changes ~/.kube/config"},
+          "unset": {"class": "destructive", "reason": "changes ~/.kube/config"},
+          "delete-context": {"class": "destructive", "reason": "changes ~/.kube/config"},
+          "set-credentials": {"class": "privilege", "reason": "stores credentials in ~/.kube/config"}
+        }
+      }
+    },
+    "examples": [
+      ["kubectl get pods -n web -o wide", "egress"],
+      ["kubectl -n web delete pod api-1", "destructive"],
+      ["kubectl exec -it api-1 -- sh", "arbitrary-code"],
+      ["kubectl apply -f deploy.yaml", "egress"],
+      ["kubectl config use-context prod", "destructive"],
+      ["kubectl config get-contexts", "read-only"],
+      ["kubectl version --client", "read-only"],
+      ["kubectl apply -f ~/.kube/config", "privilege"]
+    ]
+  },
+  "helm": {
+    "class": "egress",
+    "reason": "talks to the cluster",
+    "valueFlags": [
+      "-n",
+      "--namespace",
+      "--kube-context",
+      "--set",
+      "--set-string",
+      "--version",
+      "--repo",
+      "-o",
+      "--output",
+      "--timeout",
+      "--kubeconfig"
+    ],
+    "options": {"-f": "reads", "--values": "reads", "--set-file": "reads"},
+    "sub": {
+      "list": {"class": "egress", "reason": "reads from the cluster"},
+      "ls": {"class": "egress", "reason": "reads from the cluster"},
+      "status": {"class": "egress", "reason": "reads from the cluster"},
+      "history": {"class": "egress", "reason": "reads from the cluster"},
+      "get": {"class": "egress", "reason": "reads from the cluster"},
+      "show": {"class": "egress", "reason": "fetches a chart's details"},
+      "pull": {"class": "egress", "reason": "downloads a chart"},
+      "search": {"class": "read-only", "sub": {"hub": {"class": "egress", "reason": "searches Artifact Hub"}}},
+      "template": "read-only",
+      "lint": "read-only",
+      "version": "read-only",
+      "env": "read-only",
+      "create": {"class": "write-local", "reason": "writes a new chart", "paths": "all"},
+      "package": {"class": "write-local", "reason": "writes a chart archive"},
+      "install": {"class": "arbitrary-code", "reason": "deploys a chart's code to the cluster"},
+      "upgrade": {"class": "arbitrary-code", "reason": "deploys a chart's code to the cluster"},
+      "rollback": {"class": "egress", "reason": "changes the cluster"},
+      "uninstall": {"class": "destructive", "reason": "removes a release from the cluster"},
+      "delete": {"class": "destructive", "reason": "removes a release from the cluster"},
+      "plugin": {
+        "class": "read-only",
+        "sub": {"install": {"class": "arbitrary-code", "reason": "installs a plugin"}, "list": "read-only"}
+      },
+      "repo": {
+        "class": "read-only",
+        "sub": {
+          "list": "read-only",
+          "ls": "read-only",
+          "add": {"class": "destructive", "reason": "changes the repository list in the home directory"},
+          "remove": {"class": "destructive", "reason": "changes the repository list in the home directory"},
+          "rm": {"class": "destructive", "reason": "changes the repository list in the home directory"},
+          "update": {"class": "egress", "reason": "downloads the repositories' indexes"},
+          "up": {"class": "egress", "reason": "downloads the repositories' indexes"}
+        }
+      },
+      "dependency": {"class": "egress", "reason": "downloads chart dependencies", "sub": {"list": "read-only"}},
+      "dep": {"class": "egress", "reason": "downloads chart dependencies", "sub": {"list": "read-only"}}
+    },
+    "examples": [
+      ["helm list -n web", "egress"],
+      ["helm install api ./chart -f values.yaml", "arbitrary-code"],
+      ["helm uninstall api", "destructive"],
+      ["helm repo add bitnami https://charts.example", "destructive"],
+      ["helm repo list", "read-only"],
+      ["helm template ./chart", "read-only"],
+      ["helm create mychart", "write-local"]
+    ]
+  },
+  "terraform": {
+    "class": "arbitrary-code",
+    "reason": "runs the providers and plugins the configuration names",
+    "valueFlags": ["-var", "-target", "-chdir", "-out", "-state", "-lock-timeout", "-parallelism"],
+    "options": {"-var-file": "reads"},
+    "sub": {
+      "init": {"class": "arbitrary-code", "reason": "installs providers and modules"},
+      "plan": {"class": "arbitrary-code", "reason": "runs the providers against the real infrastructure"},
+      "apply": {"class": "arbitrary-code", "reason": "changes the infrastructure"},
+      "destroy": {"class": "arbitrary-code", "reason": "destroys the infrastructure"},
+      "import": {"class": "arbitrary-code", "reason": "runs the providers"},
+      "refresh": {"class": "arbitrary-code", "reason": "runs the providers"},
+      "console": {"class": "arbitrary-code", "reason": "evaluates expressions with the providers"},
+      "validate": "read-only",
+      "fmt": {
+        "class": "write-local",
+        "reason": "formats the configuration files",
+        "flags": {"-check": "read-only", "-diff": "read-only"}
+      },
+      "show": "read-only",
+      "output": "read-only",
+      "version": "read-only",
+      "graph": "read-only",
+      "providers": "read-only",
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "logout": {"class": "destructive", "reason": "removes a stored credential"},
+      "state": {
+        "class": "destructive",
+        "reason": "changes the recorded state",
+        "sub": {
+          "list": "read-only",
+          "show": "read-only",
+          "pull": {"class": "egress", "reason": "reads the remote state"}
+        }
+      },
+      "workspace": {
+        "class": "write-local",
+        "sub": {
+          "list": "read-only",
+          "show": "read-only",
+          "delete": {"class": "destructive", "reason": "deletes a workspace's state"}
+        }
+      }
+    },
+    "examples": [
+      ["terraform fmt", "write-local"],
+      ["terraform fmt -check", "read-only"],
+      ["terraform validate", "read-only"],
+      ["terraform plan -var region=eu", "arbitrary-code"],
+      ["terraform -chdir=infra apply", "arbitrary-code"],
+      ["terraform state list", "read-only"],
+      ["terraform state rm aws_instance.x", "destructive"]
+    ]
+  },
+  "gh": {
+    "class": "egress",
+    "reason": "talks to GitHub",
+    "valueFlags": [
+      "-R",
+      "--repo",
+      "-b",
+      "--body",
+      "-t",
+      "--title",
+      "-B",
+      "--base",
+      "-H",
+      "--head",
+      "-L",
+      "--limit",
+      "-s",
+      "--state",
+      "-a",
+      "--assignee",
+      "-l",
+      "--label",
+      "-q",
+      "--jq",
+      "--json"
+    ],
+    "options": {"-F": "reads", "--body-file": "reads"},
+    "sub": {
+      "auth": {
+        "class": "egress",
+        "sub": {
+          "login": {"class": "privilege", "reason": "stores a GitHub token"},
+          "token": {"class": "privilege", "reason": "prints the GitHub token"},
+          "logout": {"class": "destructive", "reason": "removes the stored token"},
+          "refresh": {"class": "privilege", "reason": "changes the token's scopes"},
+          "setup-git": {"class": "destructive", "reason": "changes the global git configuration"}
+        }
+      },
+      "secret": {"class": "privilege", "reason": "manages repository secrets", "sub": {"list": "egress"}},
+      "repo delete": {"class": "destructive", "reason": "deletes a repository"},
+      "repo archive": {"class": "destructive", "reason": "archives a repository"},
+      "release delete": {"class": "destructive", "reason": "deletes a release"},
+      "extension": {
+        "class": "egress",
+        "sub": {
+          "install": {"class": "arbitrary-code", "reason": "installs an extension that runs as gh"},
+          "upgrade": {"class": "arbitrary-code", "reason": "installs an extension that runs as gh"}
+        }
+      },
+      "codespace": {
+        "class": "egress",
+        "sub": {
+          "ssh": {"class": "egress", "reason": "opens a shell on a codespace"},
+          "delete": {"class": "destructive", "reason": "deletes a codespace"}
+        }
+      },
+      "alias": {
+        "class": "write-local",
+        "sub": {
+          "list": "read-only",
+          "set": {"class": "arbitrary-code", "reason": "defines a command, which can run a shell command"}
+        }
+      },
+      "config": {
+        "class": "read-only",
+        "sub": {"set": {"class": "destructive", "reason": "changes gh's configuration in the home directory"}}
+      },
+      "completion": "read-only",
+      "help": "read-only",
+      "version": "read-only"
+    },
+    "examples": [
+      ["gh pr list", "egress"],
+      ["gh issue view 12", "egress"],
+      ["gh repo delete me/x --yes", "destructive"],
+      ["gh auth token", "privilege"],
+      ["gh -R me/x secret set TOKEN", "privilege"],
+      ["gh extension install owner/gh-x", "arbitrary-code"]
+    ]
+  },
+  "aws": {
+    "class": "egress",
+    "reason": "talks to Amazon Web Services",
+    "valueFlags": [
+      "--profile",
+      "--region",
+      "--output",
+      "--query",
+      "--endpoint-url",
+      "--bucket",
+      "--key",
+      "--instance-ids"
+    ],
+    "words": {
+      "delete*": {"class": "destructive", "reason": "deletes in the account"},
+      "remove*": {"class": "destructive", "reason": "deletes in the account"},
+      "terminate*": {"class": "destructive", "reason": "deletes in the account"},
+      "rm": {"class": "destructive", "reason": "deletes in the account"},
+      "rb": {"class": "destructive", "reason": "deletes a bucket"},
+      "configure": {"class": "privilege", "reason": "writes credentials to ~/.aws"},
+      "get-session-token": {"class": "privilege", "reason": "issues a credential"},
+      "assume-role": {"class": "privilege", "reason": "issues a credential"},
+      "get-secret-value": {"class": "privilege", "reason": "reads a secret"},
+      "get-parameter": {"class": "privilege", "reason": "reads a parameter, which may be a secret"},
+      "create-access-key": {"class": "privilege", "reason": "creates a credential"},
+      "invoke": {"class": "arbitrary-code", "reason": "runs a function"},
+      "send-command": {"class": "arbitrary-code", "reason": "runs a command on instances"},
+      "start-session": {"class": "egress", "reason": "opens a shell on an instance"},
+      "attach-role-policy": {"class": "privilege", "reason": "grants permissions"},
+      "attach-user-policy": {"class": "privilege", "reason": "grants permissions"},
+      "attach-group-policy": {"class": "privilege", "reason": "grants permissions"},
+      "put-role-policy": {"class": "privilege", "reason": "grants permissions"},
+      "put-user-policy": {"class": "privilege", "reason": "grants permissions"},
+      "put-group-policy": {"class": "privilege", "reason": "grants permissions"},
+      "put-bucket-policy": {"class": "privilege", "reason": "grants permissions"}
+    },
+    "examples": [
+      ["aws s3 ls s3://bucket", "egress"],
+      ["aws s3 rm s3://bucket/key", "destructive"],
+      ["aws ec2 terminate-instances --instance-ids i-1", "destructive"],
+      ["aws configure", "privilege"],
+      ["aws --profile prod secretsmanager get-secret-value --secret-id x", "privilege"],
+      ["aws s3 sync . s3://bucket --delete", "destructive"]
+    ],
+    "flags": {"--delete": {"class": "destructive", "reason": "deletes at the destination"}}
+  },
+  "az": {
+    "class": "egress",
+    "reason": "talks to Azure",
+    "valueFlags": [
+      "-g",
+      "--resource-group",
+      "-n",
+      "--name",
+      "--subscription",
+      "-o",
+      "--output",
+      "--query",
+      "-l",
+      "--location"
+    ],
+    "words": {
+      "delete": {"class": "destructive", "reason": "deletes in the subscription"},
+      "purge": {"class": "destructive", "reason": "deletes for good"},
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "get-access-token": {"class": "privilege", "reason": "issues a credential"},
+      "secret": {"class": "privilege", "reason": "reads or writes a Key Vault secret"},
+      "role": {"class": "privilege", "reason": "manages permissions"},
+      "run-command": {"class": "arbitrary-code", "reason": "runs a command on a machine"},
+      "ssh": {"class": "egress", "reason": "opens a shell on a machine"}
+    },
+    "examples": [
+      ["az vm list -o table", "egress"],
+      ["az group delete -n rg1 --yes", "destructive"],
+      ["az account get-access-token", "privilege"],
+      ["az vm run-command invoke -g rg -n vm --command-id RunShellScript", "arbitrary-code"]
+    ]
+  },
+  "gcloud": {
+    "class": "egress",
+    "reason": "talks to Google Cloud",
+    "valueFlags": ["--project", "--zone", "--region", "--format", "--filter", "--account"],
+    "words": {
+      "delete": {"class": "destructive", "reason": "deletes in the project"},
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "print-access-token": {"class": "privilege", "reason": "prints a credential"},
+      "print-identity-token": {"class": "privilege", "reason": "prints a credential"},
+      "secrets": {"class": "privilege", "reason": "reads or writes Secret Manager secrets"},
+      "add-iam-policy-binding": {"class": "privilege", "reason": "grants permissions"},
+      "set-iam-policy": {"class": "privilege", "reason": "grants permissions"},
+      "ssh": {"class": "egress", "reason": "opens a shell on a machine"}
+    },
+    "examples": [
+      ["gcloud compute instances list", "egress"],
+      ["gcloud compute instances delete vm1 --zone eu", "destructive"],
+      ["gcloud auth print-access-token", "privilege"]
+    ]
+  }
+}

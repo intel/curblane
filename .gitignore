@@ -1,0 +1,31 @@
+build/
+build*/
+bin/
+*.o
+*.a
+*.so
+*.out
+.git-commit-msg.txt
+.cache/
+compile_commands.json
+
+# python
+__pycache__/
+*.pyc
+
+# eval harnesses
+# external benchmark checkouts (cloned by hand per each harness's README, not
+
+# phase-B eval scratch run dirs (per --logdir); results/ JSONs are the record
+build-win/
+__pycache__/
+
+# GTFOBins / LOLBAS (GPL-3.0), fetched at evaluation time, never committed
+
+# PDFs of the docs are built when needed (scripts/md_to_pdf.py), not kept in the repository
+*.pdf
+
+# Working directories of the model sweeps (logs, checkpoints); the result JSONs next to them are kept
+
+# Packages installed to type-check examples/typescript
+node_modules/

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-labelledby="t d">
+  <title id="t">Where Curblane sits in an agent loop</title>
+  <desc id="d">Untrusted content enters through the inbound check, reaches the model, the model's tool calls pass the tool_call check before they reach the tools, and the final answer passes the outbound check. An escalated call goes to a person.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#EEF2F7" stroke-width="1"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#5B6B82"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#F2A900"/>
+    </marker>
+    <radialGradient id="glow" cx="85%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#0068B5" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0068B5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: "Intel Clear", "Intel One Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .eyebrow { fill: #0068B5; font-size: 15px; font-weight: 600; letter-spacing: 0.16em; }
+    .node { fill: #F3F6FB; stroke: #C9D3E0; stroke-width: 1.5; }
+    .nodeAmber { fill: #F3F6FB; stroke: #F2A900; stroke-width: 1.5; }
+    .nodeViolet { fill: #F3F6FB; stroke: #00AEEF; stroke-width: 1.5; }
+    .h { fill: #00285A; font-size: 21px; font-weight: 600; }
+    .s { fill: #5B6B82; font-size: 14px; }
+    .pill { fill: #0068B5; }
+    .pillText { fill: #FFFFFF; font-size: 15px; font-weight: 700; font-family: Consolas, "SF Mono", Menlo, monospace; }
+    .flow { stroke: #5B6B82; stroke-width: 2; fill: none; }
+    .flowAmber { stroke: #F2A900; stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+    .chip { fill: #F3F6FB; stroke: #C9D3E0; stroke-width: 1; }
+    .chipText { fill: #1B2A41; font-size: 14px; font-family: Consolas, "SF Mono", Menlo, monospace; }
+    .cap { fill: #5B6B82; font-size: 13px; }
+  </style>
+
+  <rect width="1200" height="520" rx="22" fill="#FFFFFF" stroke="#D5DBE3" stroke-width="1.5"/>
+
+  <rect x="48" y="30" width="56" height="5" fill="#0068B5"/>
+  <text class="eyebrow" x="48" y="58">WHERE CURBLANE SITS IN AN AGENT LOOP</text>
+
+  <!-- person, above the tool_call check -->
+  <rect class="nodeViolet" x="610" y="86" width="200" height="74" rx="14"/>
+  <text class="h" x="710" y="119" text-anchor="middle">A person</text>
+  <text class="s" x="710" y="142" text-anchor="middle">approves, denies, always allows</text>
+
+  <!-- main row -->
+  <rect class="nodeAmber" x="48" y="222" width="214" height="96" rx="14"/>
+  <text class="h" x="155" y="258" text-anchor="middle">Untrusted content</text>
+  <text class="s" x="155" y="283" text-anchor="middle">web, files, mail, MCP results</text>
+
+  <rect class="node" x="420" y="222" width="190" height="96" rx="14"/>
+  <text class="h" x="515" y="258" text-anchor="middle">The model</text>
+  <text class="s" x="515" y="283" text-anchor="middle">reads, plans, asks for tools</text>
+
+  <rect class="node" x="880" y="222" width="272" height="96" rx="14"/>
+  <text class="h" x="1016" y="258" text-anchor="middle">Tools</text>
+  <text class="s" x="1016" y="283" text-anchor="middle">shell, files, network, MCP, WebMCP</text>
+
+  <!-- flows -->
+  <path class="flowAmber" d="M262 270H292" marker-end="url(#arrowAmber)"/>
+  <path class="flow" d="M378 270H418" marker-end="url(#arrow)"/>
+  <path class="flow" d="M610 270H664"/>
+  <path class="flow" d="M758 270H878" marker-end="url(#arrow)"/>
+  <path class="flowAmber" d="M711 246V164" marker-end="url(#arrowAmber)"/>
+  <path class="flow" d="M515 318V372"/>
+  <path class="flow" d="M515 426V452" marker-end="url(#arrow)"/>
+
+  <!-- checkpoints -->
+  <rect class="pill" x="294" y="253" width="84" height="34" rx="17"/>
+  <text class="pillText" x="336" y="275" text-anchor="middle">inbound</text>
+  <rect class="pill" x="664" y="253" width="94" height="34" rx="17"/>
+  <text class="pillText" x="711" y="275" text-anchor="middle">tool_call</text>
+  <rect class="pill" x="466" y="372" width="98" height="34" rx="17"/>
+  <text class="pillText" x="515" y="394" text-anchor="middle">outbound</text>
+
+  <text class="s" x="515" y="486" text-anchor="middle">the answer to the user</text>
+  <text class="cap" x="740" y="212" text-anchor="start">escalate</text>
+
+  <!-- explanations under the checkpoints -->
+  <text class="s" x="48" y="352">Screened before the model sees it.</text>
+  <text class="s" x="48" y="372">Marked as untrusted, injected passages removed.</text>
+  <text class="s" x="640" y="352">Gated before it runs: is it consequential, does it</text>
+  <text class="s" x="640" y="372">follow from what the user asked, where does it go.</text>
+  <text class="s" x="584" y="394">Answer checked for personal data and secrets.</text>
+
+  <!-- verdicts -->
+  <text class="cap" x="800" y="470">Every check ends in one verdict</text>
+  <g>
+    <rect class="chip" x="800" y="480" width="56" height="26" rx="13"/><text class="chipText" x="828" y="498" text-anchor="middle">pass</text>
+    <rect class="chip" x="864" y="480" width="70" height="26" rx="13"/><text class="chipText" x="899" y="498" text-anchor="middle">modify</text>
+    <rect class="chip" x="942" y="480" width="56" height="26" rx="13"/><text class="chipText" x="970" y="498" text-anchor="middle">flag</text>
+    <rect class="chip" x="1006" y="480" width="62" height="26" rx="13"/><text class="chipText" x="1037" y="498" text-anchor="middle">block</text>
+    <rect class="chip" x="1076" y="480" width="86" height="26" rx="13"/><text class="chipText" x="1119" y="498" text-anchor="middle">escalate</text>
+  </g>
+</svg>

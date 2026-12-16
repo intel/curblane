@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "destructive": {
+      "argRules": [
+        {
+          "tool": "exec",
+          "argField": "command"
+        }
+      ],
+      "shellApproval": "always"
+    }
+  }
+}

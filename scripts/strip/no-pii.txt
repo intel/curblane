@@ -1,0 +1,30 @@
+# Paths removed by scripts/make-stripped-branch.sh to make the branch without the PII code.
+# One git pathspec per line.
+# Empty or whitespace-only lines and lines starting with # are ignored.
+# A line that matches no tracked file is an error, so the list cannot rot quietly.
+
+src/curblane/checks_pii.cpp
+src/curblane/pii.cpp
+src/curblane/pii_checks.cpp
+src/curblane/pii_custom.cpp
+src/curblane/pii_ids.cpp
+src/curblane/pii_network.cpp
+src/curblane/pii_scan.cpp
+src/curblane/pii_surrogate.cpp
+src/curblane/pii_cjk_words.h
+src/curblane/pii_id_tables.h
+src/curblane/pii_words_utf8.h
+
+tests/pii_bench.cpp
+tests/pii_spans_cli.cpp
+tests/test_pii.cpp
+tests/test_pii_fuzz.cpp
+tests/test_pii_ids.cpp
+tests/test_pii_languages.cpp
+
+# pii_internal.h, entity_internal.h, entity_types.cpp, entity_substitution.cpp and include/curblane/pii.h stay: policy.cpp and
+# the core use them. The PII-only tests that CMake gates behind CURBLANE_WITH_PII (test_entities.cpp, test_entity_check.cpp,
+# test_region.cpp, test_custom_identifiers.cpp, test_presidio_shapes.cpp, test_substitution.cpp), ids_probe.cpp and
+# src/server/entity_http.cpp also stay: they are not compiled without PII.
+# include/curblane/pii.h stays for now: guardrail_engine.h and session.h include it for pii::Substitution and
+# pii::Recogniser. Add it here once those types move to a smaller header.

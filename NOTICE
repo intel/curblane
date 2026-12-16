@@ -1,0 +1,39 @@
+curblane
+Copyright (C) 2026 Intel Corporation
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes material derived from the following third-party project.
+
+Microsoft Presidio (https://github.com/data-privacy-stack/presidio)
+  Used in: the curblane-eval repository, pii/cases.py (test values and test shapes taken from
+  presidio-analyzer/tests: the IBAN-registry specimens, SSN, card and email
+  cases) and the validation rules in src/curblane/pii_checks.cpp and pii_scan.cpp that
+  were designed from Presidio's recognizers (SSN shape checks, IBAN separators,
+  card-network prefixes, keyword context). No Presidio source code is linked or vendored.
+
+  The MIT License (MIT)
+
+  Copyright (c) Presidio Contributors.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Bech32 / bech32m, BIP 173 and BIP 350 (https://github.com/bitcoin/bips)
+  Used in: src/curblane/pii_checks.cpp (BitcoinBech32Valid): the checksum algorithm and the test vectors
+  in tests/test_pii.cpp, written from the specifications. The reference implementation by Pieter Wuille is
+  MIT-licensed; none of its code is used.

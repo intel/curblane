@@ -1,0 +1,15 @@
+{
+  "name": "curblane-typescript-example",
+  "private": true,
+  "type": "module",
+  "description": "A typed client for curblane-server and a three-call agent loop. Node 22.18 or later runs the .ts files as they are.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test curblane.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
