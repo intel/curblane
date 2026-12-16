@@ -1,0 +1,19 @@
+@PACKAGE_INIT@
+
+set(CURBLANE_USES_VENDORED_JSON "@CURBLANE_USES_VENDORED_JSON@")
+if(NOT CURBLANE_USES_VENDORED_JSON)
+    include(CMakeFindDependencyMacro)
+    if(NOT TARGET nlohmann_json::nlohmann_json)
+        find_dependency(nlohmann_json)
+    endif()
+endif()
+
+# curblane::models links the platform thread library.
+if("@CURBLANE_BUILD_MODELS@")
+    include(CMakeFindDependencyMacro)
+    find_dependency(Threads)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/curblaneTargets.cmake")
+
+check_required_components(curblane)

@@ -1,0 +1,117 @@
+{
+ "_comment": "Shared by the C++ (tests/test_standin_stream.cpp), Python (adapters/test_curblane_standin.py) and JS (adapters/js/standin_stream.test.mjs) restore tests: the text, cut at every point and in many chunkings, must restore to `restored`.",
+ "entries": [
+  {
+   "type": "Email",
+   "original": "alex.morgan@example.com",
+   "surrogate": "user.x4dncl@example.org"
+  },
+  {
+   "type": "CreditCard",
+   "original": "4111 1111 1111 1111",
+   "surrogate": "4000 0000 1234 5674"
+  },
+  {
+   "type": "DateOfBirth",
+   "original": "14 March 1987",
+   "surrogate": "1976-04-07"
+  },
+  {
+   "type": "Person",
+   "original": "Maria Hansen",
+   "surrogate": "Anna Selmont"
+  },
+  {
+   "type": "Person",
+   "original": "Mia",
+   "surrogate": "Anna"
+  },
+  {
+   "type": "HealthInfo",
+   "original": "type 2 diabetes",
+   "surrogate": "{HealthInfo_1}"
+  },
+  {
+   "type": "HealthInfo",
+   "original": "a knee operation",
+   "surrogate": "{HealthInfo_10}"
+  },
+  {
+   "type": "Person",
+   "original": "Søren Ærø",
+   "surrogate": "Jens Ødegård"
+  }
+ ],
+ "cases": [
+  {
+   "name": "a stand-in in a sentence",
+   "text": "Mail user.x4dncl@example.org now.",
+   "restored": "Mail alex.morgan@example.com now."
+  },
+  {
+   "name": "a stand-in with spaces",
+   "text": "Refund 4000 0000 1234 5674 today",
+   "restored": "Refund 4111 1111 1111 1111 today"
+  },
+  {
+   "name": "two next to punctuation",
+   "text": "(user.x4dncl@example.org), (1976-04-07).",
+   "restored": "(alex.morgan@example.com), (14 March 1987)."
+  },
+  {
+   "name": "any case",
+   "text": "USER.X4DNCL@Example.Org and Anna selmont",
+   "restored": "alex.morgan@example.com and Maria Hansen"
+  },
+  {
+   "name": "glued to letters stays",
+   "text": "xuser.x4dncl@example.orgx and user.x4dncl@example.orgy",
+   "restored": "xuser.x4dncl@example.orgx and user.x4dncl@example.orgy"
+  },
+  {
+   "name": "glued to digits stays",
+   "text": "11976-04-07 and 1976-04-077 but 1976-04-07 alone",
+   "restored": "11976-04-07 and 1976-04-077 but 14 March 1987 alone"
+  },
+  {
+   "name": "the longer one wins",
+   "text": "Anna Selmont met Anna and Anna Selmonte",
+   "restored": "Maria Hansen met Mia and Mia Selmonte"
+  },
+  {
+   "name": "labels, and one number is not another",
+   "text": "{HealthInfo_1} then {HealthInfo_10} then {HealthInfo_100} then {healthinfo_1}",
+   "restored": "type 2 diabetes then a knee operation then {HealthInfo_100} then type 2 diabetes"
+  },
+  {
+   "name": "a tag that never completes",
+   "text": "see {HealthInf",
+   "restored": "see {HealthInf"
+  },
+  {
+   "name": "a stand-in cut at the end of the text",
+   "text": "ends with user.x4dncl@example.or",
+   "restored": "ends with user.x4dncl@example.or"
+  },
+  {
+   "name": "non-ASCII text and stand-ins",
+   "text": "Grüße, Jens Ødegård ✓ user.x4dncl@example.org → Anna",
+   "restored": "Grüße, Søren Ærø ✓ alex.morgan@example.com → Mia"
+  },
+  {
+   "name": "nothing to restore",
+   "text": "Nothing here, just words.",
+   "restored": "Nothing here, just words."
+  },
+  {
+   "name": "the same stand-in twice",
+   "text": "1976-04-07 / 1976-04-07",
+   "restored": "14 March 1987 / 14 March 1987"
+  },
+  {
+   "name": "empty",
+   "text": "",
+   "restored": ""
+  }
+ ]
+}

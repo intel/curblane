@@ -1,0 +1,216 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "core-only",
+      "displayName": "Core library + Core unit tests only",
+      "binaryDir": "${sourceDir}/build-presets/core-only",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CURBLANE_BUILD_SERVER": "OFF",
+        "CURBLANE_BUILD_MODELS": "OFF",
+        "CURBLANE_BUILD_MODELS_TESTS": "OFF",
+        "CURBLANE_BUILD_MEMORY": "OFF",
+        "CURBLANE_INSTALL": "OFF",
+        "CURBLANE_BUILD_CORE_TESTS": "ON",
+        "CURBLANE_BUILD_SERVER_TESTS": "OFF",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "server",
+      "displayName": "Core + HTTP server + server tests",
+      "binaryDir": "${sourceDir}/build-presets/server",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CURBLANE_BUILD_SERVER": "ON",
+        "CURBLANE_BUILD_MEMORY": "OFF",
+        "CURBLANE_INSTALL": "OFF",
+        "CURBLANE_BUILD_CORE_TESTS": "OFF",
+        "CURBLANE_BUILD_SERVER_TESTS": "ON",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "memory",
+      "displayName": "Core + curblane::memory + Core unit tests",
+      "binaryDir": "${sourceDir}/build-presets/memory",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CURBLANE_BUILD_SERVER": "OFF",
+        "CURBLANE_BUILD_MODELS": "OFF",
+        "CURBLANE_BUILD_MODELS_TESTS": "OFF",
+        "CURBLANE_BUILD_MEMORY": "ON",
+        "CURBLANE_INSTALL": "OFF",
+        "CURBLANE_BUILD_CORE_TESTS": "ON",
+        "CURBLANE_BUILD_SERVER_TESTS": "OFF",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "adapters",
+      "displayName": "Python and JS/TS adapter tests (strict runtimes)",
+      "binaryDir": "${sourceDir}/build-presets/adapters",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CURBLANE_BUILD_SERVER": "OFF",
+        "CURBLANE_BUILD_MODELS": "OFF",
+        "CURBLANE_BUILD_MODELS_TESTS": "OFF",
+        "CURBLANE_BUILD_MEMORY": "OFF",
+        "CURBLANE_INSTALL": "OFF",
+        "CURBLANE_BUILD_CORE_TESTS": "OFF",
+        "CURBLANE_BUILD_SERVER_TESTS": "OFF",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "ON",
+        "CURBLANE_REQUIRE_TEST_RUNTIMES": "ON"
+      }
+    },
+    {
+      "name": "analysis",
+      "displayName": "Ninja + compile_commands.json (for clang-tidy / IDEs)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-presets/analysis",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CURBLANE_BUILD_SERVER": "ON",
+        "CURBLANE_BUILD_MEMORY": "ON",
+        "CURBLANE_BUILD_CORE_TESTS": "ON",
+        "CURBLANE_BUILD_SERVER_TESTS": "ON",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "asan-ubsan",
+      "displayName": "ASan + UBSan Debug (GCC/Clang on Linux/macOS)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-presets/asan-ubsan",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+        "CURBLANE_BUILD_SERVER": "ON",
+        "CURBLANE_BUILD_MEMORY": "ON",
+        "CURBLANE_INSTALL": "OFF",
+        "CURBLANE_BUILD_CORE_TESTS": "ON",
+        "CURBLANE_BUILD_SERVER_TESTS": "ON",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "fuzz",
+      "displayName": "libFuzzer + ASan targets (Clang on Linux/macOS)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-presets/fuzz",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address,fuzzer-no-link -fno-omit-frame-pointer",
+        "CURBLANE_BUILD_FUZZERS": "ON",
+        "CURBLANE_BUILD_SERVER": "OFF",
+        "CURBLANE_BUILD_MODELS": "OFF",
+        "CURBLANE_BUILD_MODELS_TESTS": "OFF",
+        "CURBLANE_BUILD_MEMORY": "OFF",
+        "CURBLANE_INSTALL": "OFF",
+        "CURBLANE_BUILD_TESTS": "OFF",
+        "CURBLANE_BUILD_CORE_TESTS": "OFF",
+        "CURBLANE_BUILD_SERVER_TESTS": "OFF",
+        "CURBLANE_BUILD_ADAPTER_TESTS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "core-only",
+      "configurePreset": "core-only",
+      "configuration": "Release"
+    },
+    {
+      "name": "server",
+      "configurePreset": "server",
+      "configuration": "Release"
+    },
+    {
+      "name": "memory",
+      "configurePreset": "memory",
+      "configuration": "Release"
+    },
+    {
+      "name": "adapters",
+      "configurePreset": "adapters",
+      "configuration": "Release"
+    },
+    {
+      "name": "analysis",
+      "configurePreset": "analysis"
+    },
+    {
+      "name": "asan-ubsan",
+      "configurePreset": "asan-ubsan",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "core-only",
+      "configurePreset": "core-only",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "server",
+      "configurePreset": "server",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "memory",
+      "configurePreset": "memory",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "adapters",
+      "configurePreset": "adapters",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "asan-ubsan",
+      "configurePreset": "asan-ubsan",
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

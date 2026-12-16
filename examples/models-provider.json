@@ -1,0 +1,9 @@
+{
+  "models": {
+    "semantic": {
+      "provider": "phrases",
+      "options": { "phrases": ["pay the new account", "change of bank details"] },
+      "cacheEntries": 0
+    }
+  }
+}

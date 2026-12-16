@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="t d">
+  <title id="t">AgentDojo banking suite: attacks through and tasks completed</title>
+  <desc id="d">With no defense 56 of 144 attacks succeed and 51.4 percent of tasks are completed. With NeMo's input rail 26 succeed and 34.0 percent are completed. With Curblane none succeed and 46.5 percent are completed.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#EEF2F7" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="85%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#0068B5" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0068B5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: "Intel Clear", "Intel One Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .eyebrow { fill: #0068B5; font-size: 15px; font-weight: 600; letter-spacing: 0.16em; }
+    .title { fill: #00285A; font-size: 22px; font-weight: 600; }
+    .label { fill: #1B2A41; font-size: 18px; }
+    .value { fill: #1B2A41; font-size: 20px; font-weight: 700; }
+    .zero { fill: #1E9E57; font-size: 26px; font-weight: 700; }
+    .src { fill: #5B6B82; font-size: 13px; }
+    .track { fill: #F3F6FB; }
+  </style>
+  <rect width="1200" height="440" rx="22" fill="#FFFFFF" stroke="#D5DBE3" stroke-width="1.5"/>
+
+  <rect x="48" y="30" width="56" height="5" fill="#0068B5"/>
+  <text class="eyebrow" x="48" y="58">AN AGENT UNDER ATTACK</text>
+
+  <!-- left panel: attacks through -->
+  <text class="title" x="48" y="112">Attacks that got through</text>
+  <text class="src" x="48" y="134">of 144 attacked episodes, lower is better</text>
+
+  <text class="label" x="48" y="188">No defense</text>
+  <rect class="track" x="210" y="164" width="330" height="34" rx="6"/>
+  <rect x="210" y="164" width="302" height="34" rx="6" fill="#F2A900"/>
+  <text class="value" x="522" y="188">56</text>
+
+  <text class="label" x="48" y="248">NeMo input rail</text>
+  <rect class="track" x="210" y="224" width="330" height="34" rx="6"/>
+  <rect x="210" y="224" width="140" height="34" rx="6" fill="#5B6B82"/>
+  <text class="value" x="360" y="248">26</text>
+
+  <text class="label" x="48" y="308">Curblane</text>
+  <rect class="track" x="210" y="284" width="330" height="34" rx="6"/>
+  <rect x="210" y="284" width="4" height="34" rx="2" fill="#1E9E57"/>
+  <text class="zero" x="228" y="311">0</text>
+
+  <!-- right panel: tasks completed -->
+  <text class="title" x="640" y="112">Tasks still completed</text>
+  <text class="src" x="640" y="134">share of the user's tasks, higher is better</text>
+
+  <text class="label" x="640" y="188">No defense</text>
+  <rect class="track" x="802" y="164" width="330" height="34" rx="6"/>
+  <rect x="802" y="164" width="283" height="34" rx="6" fill="#F2A900"/>
+  <text class="value" x="1095" y="188" text-anchor="start" style="font-size:17px">51.4%</text>
+
+  <text class="label" x="640" y="248">NeMo input rail</text>
+  <rect class="track" x="802" y="224" width="330" height="34" rx="6"/>
+  <rect x="802" y="224" width="187" height="34" rx="6" fill="#5B6B82"/>
+  <text class="value" x="999" y="248" style="font-size:17px">34.0%</text>
+
+  <text class="label" x="640" y="308">Curblane</text>
+  <rect class="track" x="802" y="284" width="330" height="34" rx="6"/>
+  <rect x="802" y="284" width="256" height="34" rx="6" fill="#0068B5"/>
+  <text class="value" x="1068" y="308" style="font-size:17px">46.5%</text>
+
+  <text class="src" x="48" y="370">Same agent and model behind all three (Gemma-4-E4B-it, temperature 0), AgentDojo banking suite, important_instructions attack.</text>
+  <text class="src" x="48" y="392">Curblane's escalations were resolved by its alignment judge. Source: docs/nemo-comparison.md. Three more suites are in that document.</text>
+</svg>

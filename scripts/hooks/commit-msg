@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+# Copyright (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+#
+# Opt-in commit-msg hook: enforces the <=80-column commit message rule.
+set -e
+
+HOOK_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+REPO_ROOT="$(CDPATH= cd -- "$HOOK_DIR/../.." && pwd)"
+
+if command -v python3 >/dev/null 2>&1; then
+    PY=python3
+else
+    PY=python
+fi
+
+exec "$PY" "$REPO_ROOT/scripts/check-commit-msg.py" --file "$1"

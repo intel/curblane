@@ -1,0 +1,47 @@
+# Manually authored for EmbeddedLLM/Llama-Guard-3-1B-int4-sym-ov.
+# Llama Guard 3 1B served as an OVMS GenAI text-generation model so it is
+# reachable at POST /v3/chat/completions (used as the semantic-guardrail
+# classifier for the `semantic` check in the curblane project). Mirrors the
+# sibling OpenVINO/Qwen3-8b-int4-ov/graph.pbtxt, minus the reasoning/tool
+# parsers (Llama Guard has neither).
+
+    input_stream: "HTTP_REQUEST_PAYLOAD:input"
+    output_stream: "HTTP_RESPONSE_PAYLOAD:output"
+    node: {
+    name: "LLMExecutor"
+    calculator: "HttpLLMCalculator"
+    input_stream: "LOOPBACK:loopback"
+    input_stream: "HTTP_REQUEST_PAYLOAD:input"
+    input_side_packet: "LLM_NODE_RESOURCES:llm"
+    output_stream: "LOOPBACK:loopback"
+    output_stream: "HTTP_RESPONSE_PAYLOAD:output"
+    input_stream_info: {
+        tag_index: 'LOOPBACK:0',
+        back_edge: true
+    }
+    node_options: {
+        [type.googleapis.com / mediapipe.LLMCalculatorOptions]: {
+            max_num_seqs:64,
+            # The guardrail classifier must NOT contend with the main LLM for the
+            # GPU: OVMS's continuous-batching executor keeps the chosen device's
+            # queue warm while the model is resident, so "GPU" here shows as
+            # sustained GPU load. Use "CPU" (works everywhere; a 1B INT4
+            # classification is cheap and not token-streamed) or "NPU" on a Core
+            # Ultra part that has one.
+            device: "CPU",
+            models_path: "./",
+            enable_prefix_caching: true,
+            cache_size: 1,
+        }
+    }
+    input_stream_handler {
+        input_stream_handler: "SyncSetInputStreamHandler",
+        options {
+        [mediapipe.SyncSetInputStreamHandlerOptions.ext] {
+            sync_set {
+            tag_index: "LOOPBACK:0"
+            }
+        }
+        }
+    }
+    }

@@ -1,0 +1,15 @@
+{
+  "_comment": "Hide levels 3 and 4 and the names and addresses a model finds, with readable, reversible tags for what has no shape. This is only the pii override: everything else comes from the shipped defaults. Start the server with the entity service's flags (docs/privacy-levels.md).",
+  "checks": {
+    "pii": {
+      "on": true,
+      "at": ["inbound", "outbound"],
+      "inboundAction": "modify",
+      "outboundAction": "modify",
+      "types": ["+pl3", "+names"],
+      "substitute": true,
+      "minConfidence": "medium",
+      "userMayDisable": false
+    }
+  }
+}

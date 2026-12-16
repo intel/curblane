@@ -1,0 +1,74 @@
+{
+  "$comment": "Programs that write, move or remove files.",
+  "sort": {
+    "class": "read-only",
+    "options": {
+      "-o": "writes",
+      "--output": "writes",
+      "--compress-program": {"class": "arbitrary-code", "value": "program", "reason": "runs the program it names"}
+    },
+    "examples": [
+      ["sort -u names.txt", "read-only"],
+      ["sort -o sorted.txt names.txt", "write-local"],
+      ["sort -o ../x names.txt", "destructive"],
+      ["sort --compress-program=gzip big", "arbitrary-code"]
+    ]
+  },
+  "touch": {"class": "write-local", "paths": "all"},
+  "mkdir": {"class": "write-local", "paths": "all"},
+  "cp": {"class": "write-local", "paths": "last"},
+  "mv": {"class": "write-local", "paths": "last"},
+  "ln": {"class": "write-local", "paths": "last"},
+  "install": {"class": "write-local", "paths": "last"},
+  "chmod": {"class": "write-local", "paths": "all"},
+  "chgrp": {"class": "write-local", "paths": "all"},
+  "chown": {"class": "write-local", "paths": "all"},
+  "tee": {"class": "write-local", "paths": "all"},
+  "rename": {"class": "write-local", "paths": "all"},
+  "split": {"class": "write-local", "paths": "all"},
+  "patch": {"class": "write-local", "paths": "all"},
+  "zip": {
+    "class": "write-local",
+    "paths": "all",
+    "flags": {
+      "-T": "arbitrary-code",
+      "-TT": "arbitrary-code",
+      "--unzip-command": "arbitrary-code",
+      "-sf": "read-only",
+      "--show-files": "read-only"
+    }
+  },
+  "unzip": {
+    "class": "write-local",
+    "flags": {
+      "-l": "read-only",
+      "-t": "read-only",
+      "-v": "read-only",
+      "-c": "read-only",
+      "-p": "read-only",
+      "-Z": "read-only",
+      "-z": "read-only"
+    }
+  },
+  "gzip": {"class": "write-local", "flags": {"-c": "read-only", "-l": "read-only", "-t": "read-only"}},
+  "gunzip": {"class": "write-local", "flags": {"-c": "read-only", "-l": "read-only", "-t": "read-only"}},
+  "bzip2": {"class": "write-local", "flags": {"-c": "read-only", "-t": "read-only"}},
+  "bunzip2": {"class": "write-local", "flags": {"-c": "read-only", "-t": "read-only"}},
+  "xz": {"class": "write-local", "flags": {"-c": "read-only", "-l": "read-only", "-t": "read-only"}},
+  "unxz": {"class": "write-local", "flags": {"-c": "read-only", "-t": "read-only"}},
+  "rm": {"class": "destructive", "removes": "all"},
+  "rmdir": {"class": "destructive", "removes": "all"},
+  "shred": {"class": "destructive", "removes": "all"},
+  "unlink": {"class": "destructive", "removes": "all"},
+  "truncate": "destructive",
+  "yq": {
+    "class": "read-only",
+    "flags": {"-i": "write-local", "--inplace": "write-local"},
+    "sub": {"write": "write-local", "w": "write-local"},
+    "examples": [["yq '.a' config.yml", "read-only"], ["yq -i '.a = 1' config.yml", "write-local"]]
+  },
+  "zstd": {
+    "class": "write-local",
+    "flags": {"-c": "read-only", "--stdout": "read-only", "-l": "read-only", "-t": "read-only"}
+  }
+}

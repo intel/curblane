@@ -1,0 +1,65 @@
+# Copyright (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+# Configure, build and run the stand-in host, then check what it would install.
+file(REMOVE_RECURSE ${BLD})
+function(_run)
+    execute_process(COMMAND ${ARGN} RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(NOT rc EQUAL 0)
+        message(FATAL_ERROR "${ARGN} failed (${rc}):\n${out}\n${err}")
+    endif()
+endfunction()
+# (the CURBLANE_WITH_* values of the outer build arrive as -D options of this script: forward every one)
+set(_modules "")
+get_cmake_property(_vars VARIABLES)
+foreach(_v ${_vars})
+    if(_v MATCHES "^CURBLANE_WITH_")
+        list(APPEND _modules -D${_v}=${${_v}})
+    endif()
+endforeach()
+set(_cfg_args -S "${SRC}" -B "${BLD}" -G "${GENERATOR}" "-DCURBLANE_SOURCE_DIR=${CURBLANE_SOURCE_DIR}" ${_modules})
+if(PLATFORM)
+    list(APPEND _cfg_args -A "${PLATFORM}")
+endif()
+if(TOOLSET)
+    list(APPEND _cfg_args -T "${TOOLSET}")
+endif()
+if(TOOLCHAIN_FILE)
+    list(APPEND _cfg_args "-DCMAKE_TOOLCHAIN_FILE=${TOOLCHAIN_FILE}")
+elseif(CXX_COMPILER AND NOT GENERATOR MATCHES "Visual Studio|Xcode")
+    list(APPEND _cfg_args "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}")
+endif()
+_run("${CMAKE_COMMAND}" ${_cfg_args})
+_run("${CMAKE_COMMAND}" --build "${BLD}" --config "${CONFIG}" --target host --parallel)
+
+# Run the built host binary to verify Core works end-to-end under the host's runtime.
+if(NOT CROSSCOMPILING)
+    set(_host "")
+    foreach(_cand
+        "${BLD}/${CONFIG}/host.exe"
+        "${BLD}/${CONFIG}/host"
+        "${BLD}/host.exe"
+        "${BLD}/host"
+    )
+        if(EXISTS "${_cand}")
+            set(_host "${_cand}")
+            break()
+        endif()
+    endforeach()
+    if(NOT _host)
+        message(FATAL_ERROR "embedding contract violated: built host binary not found under ${BLD}")
+    endif()
+    _run("${_host}")
+endif()
+# the host's install tree must not gain curblane files
+file(GLOB_RECURSE scripts ${BLD}/curblane/*cmake_install.cmake)
+foreach(f ${scripts})
+    file(READ ${f} body)
+    if(body MATCHES "file[(]INSTALL|curblaneTargets|guardrail-policy")
+        message(FATAL_ERROR "embedding contract violated: ${f} contains install rules")
+    endif()
+endforeach()
+# and no GoogleTest was fetched
+if(EXISTS ${BLD}/_deps OR EXISTS ${BLD}/curblane/tests)
+    message(FATAL_ERROR "embedding contract violated: test dependencies were configured")
+endif()
+message(STATUS "embedding contract holds")

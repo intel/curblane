@@ -1,0 +1,26 @@
+{
+  "id": "curblane",
+  "name": "Curblane",
+  "description": "Screens tool calls, tool results and outgoing messages with curblane",
+  "activation": { "onStartup": true },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "url": { "type": "string", "description": "curblane-server base URL", "default": "http://127.0.0.1:8731" },
+      "token": { "type": "string", "description": "Direct-use bearer token override. For OpenShell, leave unset and provide CURBLANE_TOKEN through an endpoint-bound provider credential." },
+      "timeoutMs": { "type": "integer", "minimum": 100, "default": 5000, "description": "Per check. Keep it below the before_tool_call hook budget (15 s by default) and above curblane's --alignment-timeout-ms" },
+      "syncTimeoutMs": { "type": "integer", "minimum": 100, "default": 1500, "description": "For the synchronous tool_result_persist hook; the whole run waits" },
+      "priority": { "type": "integer", "default": 100 },
+      "screenToolResults": { "type": "boolean", "default": false, "description": "Register tool_result_persist. Test first whether a rewrite there reaches the model" },
+      "messageSendingOnError": { "enum": ["cancel", "pass"], "default": "cancel" },
+      "toolResultOnError": { "enum": ["block", "pass"], "default": "block" },
+      "onOutboundBlock": { "enum": ["stub", "cancel"], "default": "stub" },
+      "flagAsApproval": { "type": "boolean", "default": false },
+      "allowAlways": { "type": "boolean", "default": false, "description": "Offer allow-always on a call curblane escalated" },
+      "approvalTimeoutMs": { "type": "integer", "default": 60000 },
+      "toolKinds": { "type": "object", "additionalProperties": { "enum": ["read", "write", "execute"] } },
+      "profiles": { "type": "object", "description": "Curblane policy overrides by requester: owner, guest (default)" }
+    }
+  }
+}

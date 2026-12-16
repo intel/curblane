@@ -1,0 +1,29 @@
+{
+ "entries": [
+  {
+   "level": 2,
+   "original": "sam@example.com",
+   "surrogate": "user.q1@example.org",
+   "type": "Email"
+  },
+  {
+   "level": 3,
+   "original": "type 2 diabetes",
+   "surrogate": "{HealthInfo_1}",
+   "type": "HealthInfo"
+  },
+  {
+   "level": 2,
+   "original": "Søren Ærø",
+   "surrogate": "Jens Ødegård",
+   "type": "Person"
+  },
+  {
+   "level": 3,
+   "original": "4111 1111 1111 1111",
+   "surrogate": "4000 0000 1234 5674",
+   "type": "CreditCard"
+  }
+ ],
+ "version": 1
+}

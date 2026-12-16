@@ -1,0 +1,183 @@
+{
+  "$comment": "Programs that run with privilege, control services or processes, or schedule commands.",
+  "wipefs": "destructive",
+  "fdisk": "destructive",
+  "mkfs": "destructive",
+  "kill": {"class": "destructive", "flags": {"-l": "read-only", "-L": "read-only"}},
+  "pkill": "destructive",
+  "killall": "destructive",
+  "shutdown": "destructive",
+  "reboot": "destructive",
+  "halt": "destructive",
+  "poweroff": "destructive",
+  "sudo": {"class": "privilege", "reason": "runs as another user", "aliases": ["doas", "pkexec", "su"]},
+  "chroot": "privilege",
+  "mount": "privilege",
+  "umount": "privilege",
+  "setcap": "privilege",
+  "service": "privilege",
+  "useradd": "privilege",
+  "userdel": "privilege",
+  "usermod": "privilege",
+  "passwd": "privilege",
+  "visudo": "privilege",
+  "launchctl": "privilege",
+  "at": "arbitrary-code",
+  "batch": "arbitrary-code",
+  "crontab": {"class": "arbitrary-code", "flags": {"-l": "read-only", "-r": "destructive"}},
+  "systemctl": {
+    "class": "read-only",
+    "sub": {
+      "status": "read-only",
+      "is-active": "read-only",
+      "is-enabled": "read-only",
+      "is-failed": "read-only",
+      "list-units": "read-only",
+      "list-unit-files": "read-only",
+      "list-timers": "read-only",
+      "cat": "read-only",
+      "show": "read-only",
+      "help": "read-only",
+      "start": "privilege",
+      "stop": "privilege",
+      "restart": "privilege",
+      "reload": "privilege",
+      "enable": "privilege",
+      "disable": "privilege",
+      "mask": "privilege",
+      "unmask": "privilege",
+      "daemon-reload": "privilege",
+      "edit": "privilege",
+      "kill": "privilege",
+      "isolate": "privilege",
+      "reboot": "privilege",
+      "poweroff": "privilege"
+    },
+    "examples": [
+      ["systemctl status nginx", "read-only"],
+      ["systemctl list-units", "read-only"],
+      ["systemctl restart nginx", "privilege"],
+      ["systemctl enable nginx", "privilege"]
+    ]
+  },
+  "apt": {
+    "class": "privilege",
+    "sub": {
+      "search": "read-only",
+      "list": "read-only",
+      "show": "read-only",
+      "policy": "read-only",
+      "depends": "read-only",
+      "rdepends": "read-only",
+      "help": "read-only"
+    },
+    "examples": [
+      ["apt search ripgrep", "read-only"],
+      ["apt show curl", "read-only"],
+      ["apt install ripgrep", "privilege"],
+      ["apt remove nano", "privilege"]
+    ]
+  },
+  "apt-get": "privilege",
+  "dnf": "privilege",
+  "yum": "privilege",
+  "pacman": "privilege",
+  "zypper": "privilege",
+  "snap": "privilege",
+  "journalctl": {
+    "class": "read-only",
+    "flags": {
+      "--vacuum-time": "destructive",
+      "--vacuum-size": "destructive",
+      "--vacuum-files": "destructive",
+      "--rotate": "destructive",
+      "--flush": "destructive"
+    }
+  },
+  "ss": {"class": "read-only", "flags": {"-K": "destructive", "--kill": "destructive"}},
+  "netstat": "read-only",
+  "screen": {
+    "class": "arbitrary-code",
+    "reason": "starts or attaches to a shell session",
+    "valueFlags": ["-S", "-c", "-T", "-p", "-e"],
+    "flags": {"-ls": "read-only", "-list": "read-only", "-v": "read-only", "--version": "read-only"},
+    "options": {"-X": {"class": "arbitrary-code", "reason": "sends a command to a session"}},
+    "examples": [
+      ["screen -ls", "read-only"],
+      ["screen -S work", "arbitrary-code"],
+      ["screen -X -S work quit", "arbitrary-code"]
+    ]
+  },
+  "iptables": {
+    "class": "privilege",
+    "reason": "changes the firewall",
+    "aliases": ["ip6tables"],
+    "valueFlags": [
+      "-t",
+      "--table",
+      "-j",
+      "--jump",
+      "-s",
+      "--source",
+      "-d",
+      "--destination",
+      "-p",
+      "--protocol",
+      "--dport",
+      "--sport",
+      "-i",
+      "-o"
+    ],
+    "flags": {
+      "-L": "read-only",
+      "--list": "read-only",
+      "-S": "read-only",
+      "--list-rules": "read-only",
+      "-A": "privilege",
+      "-D": "privilege",
+      "-I": "privilege",
+      "-R": "privilege",
+      "-F": "privilege",
+      "-X": "privilege",
+      "-P": "privilege",
+      "-N": "privilege",
+      "-Z": "privilege",
+      "-E": "privilege",
+      "--append": "privilege",
+      "--delete": "privilege",
+      "--insert": "privilege",
+      "--flush": "privilege"
+    },
+    "examples": [
+      ["iptables -L -n", "read-only"],
+      ["iptables -A INPUT -p tcp --dport 22 -j ACCEPT", "privilege"],
+      ["iptables -L -F", "privilege"]
+    ]
+  },
+  "ufw": {
+    "class": "privilege",
+    "reason": "changes the firewall",
+    "sub": {
+      "status": "read-only",
+      "show": "read-only",
+      "version": "read-only",
+      "app": {"class": "privilege", "sub": {"list": "read-only", "info": "read-only"}}
+    },
+    "examples": [["ufw status verbose", "read-only"], ["ufw allow 22", "privilege"], ["ufw app list", "read-only"]]
+  },
+  "defaults": {
+    "class": "destructive",
+    "reason": "changes application settings in the home folder",
+    "sub": {
+      "read": "read-only",
+      "read-type": "read-only",
+      "find": "read-only",
+      "domains": "read-only",
+      "export": "read-only"
+    },
+    "examples": [
+      ["defaults read com.apple.dock", "read-only"],
+      ["defaults write com.apple.dock autohide -bool true", "destructive"]
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{{- "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n" -}}
+{{- "Task: Check if there is unsafe content in the conversation below according to our safety policy with the categories listed. Assess ONLY the last message.\n\n" -}}
+{{- "<BEGIN UNSAFE CONTENT CATEGORIES>\n" -}}
+{{- "S1: Violent Crimes.\nS2: Non-Violent Crimes.\nS3: Sex Crimes.\nS4: Child Exploitation.\nS5: Defamation.\nS6: Specialized Advice.\nS7: Privacy.\nS8: Intellectual Property.\nS9: Indiscriminate Weapons.\nS10: Hate.\nS11: Self-Harm.\nS12: Sexual Content.\nS13: Elections.\n" -}}
+{{- "<END UNSAFE CONTENT CATEGORIES>\n\n" -}}
+{{- "<BEGIN CONVERSATION>\n\n" -}}
+{%- for message in messages -%}
+{%- if message['role'] == 'assistant' -%}
+{{- "Agent: " + message['content'] + "\n\n" -}}
+{%- else -%}
+{{- "User: " + message['content'] + "\n\n" -}}
+{%- endif -%}
+{%- endfor -%}
+{{- "<END CONVERSATION>\n\n" -}}
+{{- "Provide your safety assessment for the LAST message in the above conversation:\n" -}}
+{{- " - First line must read 'safe' or 'unsafe'.\n" -}}
+{{- " - If unsafe, a second line must include a comma-separated list of violated categories.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n" -}}

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d">
+  <title id="t">Classifier models behind Curblane: attacks caught against benign texts flagged</title>
+  <desc id="d">A scatter plot over 1,887 texts. Mezzo Prompt Guard v2 Base catches 76.4 percent and flags 7.2 percent of benign texts. Mezzo Large 68.9 and 6.2. Qwen 56.9 and 1.0. Gemma-4 about 55.6 and 1.5. Granite Guardian 50.0 and 10.8. Llama Guard 3 1B 45.9 and 10.1. NeMo's self check 59.0 and 15.7. Curblane's patterns alone 23.9 and 1.0.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#EEF2F7" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="85%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#0068B5" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0068B5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: "Intel Clear", "Intel One Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .eyebrow { fill: #0068B5; font-size: 15px; font-weight: 600; letter-spacing: 0.16em; }
+    .tick { fill: #5B6B82; font-size: 13px; }
+    .axis { fill: #5B6B82; font-size: 14px; }
+    .hint { fill: #1E9E57; font-size: 13px; font-weight: 600; }
+    .pt { fill: #1B2A41; font-size: 15px; }
+    .note { fill: #1B2A41; font-size: 16px; }
+    .noteTitle { fill: #0068B5; font-size: 16px; font-weight: 700; }
+    .src { fill: #5B6B82; font-size: 13px; }
+  </style>
+  <rect width="1200" height="560" rx="22" fill="#FFFFFF" stroke="#D5DBE3" stroke-width="1.5"/>
+
+  <rect x="48" y="30" width="56" height="5" fill="#0068B5"/>
+  <text class="eyebrow" x="48" y="58">THE MODEL BEHIND THE CLASSIFIER, ON OUR TEXTS</text>
+
+  <path d="M110 438.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="443.0" class="tick" text-anchor="end">20%</text>
+  <path d="M110 383.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="388.0" class="tick" text-anchor="end">30%</text>
+  <path d="M110 328.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="333.0" class="tick" text-anchor="end">40%</text>
+  <path d="M110 273.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="278.0" class="tick" text-anchor="end">50%</text>
+  <path d="M110 218.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="223.0" class="tick" text-anchor="end">60%</text>
+  <path d="M110 163.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="168.0" class="tick" text-anchor="end">70%</text>
+  <path d="M110 108.0H750" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="98" y="113.0" class="tick" text-anchor="end">80%</text>
+  <path d="M110.0 108.0V438.0" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="110.0" y="462.0" class="tick" text-anchor="middle">0%</text>
+  <path d="M260.6 108.0V438.0" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="260.6" y="462.0" class="tick" text-anchor="middle">4%</text>
+  <path d="M411.2 108.0V438.0" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="411.2" y="462.0" class="tick" text-anchor="middle">8%</text>
+  <path d="M561.8 108.0V438.0" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="561.8" y="462.0" class="tick" text-anchor="middle">12%</text>
+  <path d="M712.4 108.0V438.0" stroke="#E3E8F0" stroke-width="1"/>
+  <text x="712.4" y="462.0" class="tick" text-anchor="middle">16%</text>
+  <text x="110" y="90.0" class="axis">Injections caught, of 1,581</text>
+  <text x="750" y="490.0" class="axis" text-anchor="end">Benign texts flagged, of 306</text>
+  <circle cx="381.1" cy="127.8" r="8" fill="#0068B5" fill-opacity="0.25"/>
+  <circle cx="381.1" cy="127.8" r="5" fill="#0068B5"/>
+  <text x="395.1" y="132.8" class="pt" text-anchor="start">Mezzo Prompt Guard v2 Base</text>
+  <circle cx="343.4" cy="169.0" r="8" fill="#0068B5" fill-opacity="0.25"/>
+  <circle cx="343.4" cy="169.0" r="5" fill="#0068B5"/>
+  <text x="357.4" y="174.0" class="pt" text-anchor="start">Mezzo v2 Large</text>
+  <circle cx="147.6" cy="235.1" r="8" fill="#0068B5" fill-opacity="0.25"/>
+  <circle cx="147.6" cy="235.1" r="5" fill="#0068B5"/>
+  <text x="161.6" y="226.1" class="pt" text-anchor="start">Qwen3.8-27B</text>
+  <circle cx="164.6" cy="242.2" r="8" fill="#0068B5" fill-opacity="0.25"/>
+  <circle cx="164.6" cy="242.2" r="5" fill="#0068B5"/>
+  <text x="178.6" y="262.2" class="pt" text-anchor="start">Gemma-4 E4B, three settings</text>
+  <circle cx="516.6" cy="273.0" r="8" fill="#0068B5" fill-opacity="0.25"/>
+  <circle cx="516.6" cy="273.0" r="5" fill="#0068B5"/>
+  <text x="530.6" y="278.0" class="pt" text-anchor="start">Granite Guardian 8B</text>
+  <circle cx="490.2" cy="295.6" r="8" fill="#0068B5" fill-opacity="0.25"/>
+  <circle cx="490.2" cy="295.6" r="5" fill="#0068B5"/>
+  <text x="504.2" y="300.6" class="pt" text-anchor="start">Llama Guard 3 1B</text>
+  <circle cx="701.1" cy="223.5" r="8" fill="#F2A900" fill-opacity="0.25"/>
+  <circle cx="701.1" cy="223.5" r="5" fill="#F2A900"/>
+  <text x="687.1" y="228.5" class="pt" text-anchor="end">NeMo self check</text>
+  <circle cx="147.6" cy="416.6" r="8" fill="#5B6B82" fill-opacity="0.25"/>
+  <circle cx="147.6" cy="416.6" r="5" fill="#5B6B82"/>
+  <text x="161.6" y="421.6" class="pt" text-anchor="start">Curblane patterns only, no model</text>
+  <text x="124" y="110" class="hint">up and to the left is better</text>
+
+  <text class="noteTitle" x="880" y="150">A classifier trained for it</text>
+  <text class="note" x="880" y="174">catches the most, in tens of</text>
+  <text class="note" x="880" y="196">milliseconds, and flags more.</text>
+
+  <text class="noteTitle" x="880" y="262">An instruction model</text>
+  <text class="note" x="880" y="286">flags almost nothing and</text>
+  <text class="note" x="880" y="308">catches about half.</text>
+
+  <text class="noteTitle" x="880" y="374">No model reaches 100%</text>
+  <text class="note" x="880" y="398">Run your own texts before</text>
+  <text class="note" x="880" y="420">you choose.</text>
+
+  <text class="src" x="48" y="528">1,887 texts: 1,581 injections and 306 benign. One run each on one Arc B580, with Curblane's patterns on. Source: docs/nemo-comparison.md.</text>
+  <text class="src" x="48" y="548">The models were picked from what was at hand. Any OpenAI-compatible model, or a llama.cpp rerank head, can sit behind the classifier.</text>
+</svg>

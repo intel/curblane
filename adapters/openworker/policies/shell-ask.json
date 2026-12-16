@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "destructive": {
+      "argRules": [
+        { "tool": "coding.run_shell", "argField": "command" },
+        { "tool": "coding.process_start", "argField": "command" }
+      ],
+      "shellApproval": "always"
+    }
+  }
+}

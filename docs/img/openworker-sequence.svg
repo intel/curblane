@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1116" width="1200" height="1116" role="img" aria-labelledby="t d">
+  <title id="t">Calling sequence between the application, OpenWorker, the hooks package, Curblane, the model and a tool</title>
+  <desc id="d">For each of the four hooks, OpenWorker calls the hooks package, which posts to the Curblane server and returns allow or block. Escalated tool calls can reach the approval step. If Curblane cannot be reached the run parks.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B6B82"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0068B5"/></marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#D98E00"/></marker>
+  </defs>
+  <style>
+    text { font-family: "Intel Clear", "Intel One Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .eyebrow { fill: #0068B5; font-size: 15px; font-weight: 600; letter-spacing: 0.16em; }
+    .node { fill: #F3F6FB; stroke: #C9D3E0; stroke-width: 1.5; }
+    .nodeBlue { fill: #EAF3FB; stroke: #0068B5; stroke-width: 1.5; }
+    .nodeAmber { fill: #FFF6E0; stroke: #D98E00; stroke-width: 1.5; }
+    .nodeGrey { fill: #FFFFFF; stroke: #C9D3E0; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .h { fill: #00285A; font-size: 18px; font-weight: 600; }
+    .s { fill: #5B6B82; font-size: 13px; }
+    .sd { fill: #1B2A41; font-size: 13px; }
+    .pill { fill: #0068B5; }
+    .pillText { fill: #FFFFFF; font-size: 14px; font-weight: 700; font-family: Consolas, "SF Mono", Menlo, monospace; }
+    .code { font-family: Consolas, "SF Mono", Menlo, monospace; fill: #1B2A41; font-size: 12.5px; }
+    .flow { stroke: #5B6B82; stroke-width: 2; fill: none; }
+    .flowBlue { stroke: #0068B5; stroke-width: 2; fill: none; }
+    .flowDash { stroke: #5B6B82; stroke-width: 1.8; fill: none; stroke-dasharray: 6 5; }
+    .flowAmber { stroke: #D98E00; stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+    .life { stroke: #C9D3E0; stroke-width: 1.5; stroke-dasharray: 4 5; }
+    .chip { fill: #FFFFFF; stroke: #C9D3E0; stroke-width: 1; }
+    .num { fill: #0068B5; font-size: 12px; font-weight: 700; }
+  </style>
+
+  <rect width="1200" height="1116" fill="#FFFFFF"/>
+  <text x="50" y="44" class="eyebrow" text-anchor="start">CALLING SEQUENCE FOR ONE TURN WITH A TOOL CALL</text>
+  <rect x="17" y="70" width="126" height="52" rx="10" class="nodeBlue"/>
+  <text x="80" y="93" class="h" text-anchor="middle">Application</text>
+  <text x="80" y="111" class="s" text-anchor="middle">session.send</text>
+  <path d="M80 122L80 1000" class="life"/>
+  <rect x="227" y="70" width="126" height="52" rx="10" class="nodeBlue"/>
+  <text x="290" y="93" class="h" text-anchor="middle">OpenWorker</text>
+  <text x="290" y="111" class="s" text-anchor="middle">agent loop</text>
+  <path d="M290 122L290 1000" class="life"/>
+  <rect x="482" y="70" width="126" height="52" rx="10" class="nodeBlue"/>
+  <text x="545" y="93" class="h" text-anchor="middle">Hooks package</text>
+  <text x="545" y="111" class="s" text-anchor="middle">curblane_hooks</text>
+  <path d="M545 122L545 1000" class="life"/>
+  <rect x="742" y="70" width="126" height="52" rx="10" class="nodeBlue"/>
+  <text x="805" y="93" class="h" text-anchor="middle">Curblane</text>
+  <text x="805" y="111" class="s" text-anchor="middle">/v1/guardrails/check</text>
+  <path d="M805 122L805 1000" class="life"/>
+  <rect x="922" y="70" width="126" height="52" rx="10" class="nodeBlue"/>
+  <text x="985" y="93" class="h" text-anchor="middle">Model</text>
+  <text x="985" y="111" class="s" text-anchor="middle">agent's model</text>
+  <path d="M985 122L985 1000" class="life"/>
+  <rect x="1062" y="70" width="126" height="52" rx="10" class="nodeBlue"/>
+  <text x="1125" y="93" class="h" text-anchor="middle">Tool</text>
+  <text x="1125" y="111" class="s" text-anchor="middle">app tool, coding.*</text>
+  <path d="M1125 122L1125 1000" class="life"/>
+  <path d="M80 154L283 154" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="96" cy="143" r="0" fill="none"/>
+  <text x="185.0" y="147" class="code" text-anchor="middle">session.send(message)</text>
+  <path d="M290 189L538 189" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="178" r="0" fill="none"/>
+  <text x="417.5" y="182" class="code" text-anchor="middle">beforeInput(text)</text>
+  <path d="M545 220L798 220" class="flowBlue" marker-end="url(#arrowBlue)"/>
+  <circle cx="561" cy="209" r="0" fill="none"/>
+  <text x="675.0" y="213" class="code" text-anchor="middle">POST user_input</text>
+  <path d="M805 251L552 251" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="561" cy="240" r="0" fill="none"/>
+  <text x="675.0" y="244" class="code" text-anchor="middle">verdict</text>
+  <path d="M545 282L297 282" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="271" r="0" fill="none"/>
+  <text x="417.5" y="275" class="code" text-anchor="middle">allow, or block</text>
+  <path d="M290 321L978 321" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="310" r="0" fill="none"/>
+  <text x="637.5" y="314" class="code" text-anchor="middle">model request</text>
+  <path d="M985 352L297 352" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="341" r="0" fill="none"/>
+  <text x="637.5" y="345" class="code" text-anchor="middle">tool call: coding.run_shell</text>
+  <path d="M290 391L538 391" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="380" r="0" fill="none"/>
+  <text x="417.5" y="384" class="code" text-anchor="middle">beforeTool(tool, arguments)</text>
+  <path d="M545 422L798 422" class="flowBlue" marker-end="url(#arrowBlue)"/>
+  <circle cx="561" cy="411" r="0" fill="none"/>
+  <text x="675.0" y="415" class="code" text-anchor="middle">POST tool_call (kind=execute)</text>
+  <path d="M805 453L552 453" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="561" cy="442" r="0" fill="none"/>
+  <text x="675.0" y="446" class="code" text-anchor="middle">pass | escalate | block</text>
+  <path d="M545 484L297 484" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="473" r="0" fill="none"/>
+  <text x="417.5" y="477" class="code" text-anchor="middle">allow, or block (tool not run)</text>
+  <rect x="60" y="509" width="620" height="66" rx="10" class="nodeAmber"/>
+  <text x="76" y="529" class="sd" text-anchor="start">escalate with escalateToApproval: the call goes on to OpenWorker's approval step.</text>
+  <text x="76" y="547" class="sd" text-anchor="start">The app calls approvalAdvice (one more POST to Curblane), shows the reason, and the</text>
+  <text x="76" y="565" class="sd" text-anchor="start">person decides. The helper never approves for the person.</text>
+  <path d="M290 599L1118 599" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="588" r="0" fill="none"/>
+  <text x="707.5" y="592" class="code" text-anchor="middle">run the command</text>
+  <path d="M1125 630L297 630" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="619" r="0" fill="none"/>
+  <text x="707.5" y="623" class="code" text-anchor="middle">result</text>
+  <path d="M290 669L538 669" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="658" r="0" fill="none"/>
+  <text x="417.5" y="662" class="code" text-anchor="middle">afterTool(result as JSON)</text>
+  <path d="M545 700L798 700" class="flowBlue" marker-end="url(#arrowBlue)"/>
+  <circle cx="561" cy="689" r="0" fill="none"/>
+  <text x="675.0" y="693" class="code" text-anchor="middle">POST tool_result (text)</text>
+  <path d="M805 731L552 731" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="561" cy="720" r="0" fill="none"/>
+  <text x="675.0" y="724" class="code" text-anchor="middle">verdict</text>
+  <path d="M545 762L297 762" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="751" r="0" fill="none"/>
+  <text x="417.5" y="755" class="code" text-anchor="middle">allow, or block (result withheld)</text>
+  <path d="M290 801L978 801" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="790" r="0" fill="none"/>
+  <text x="637.5" y="794" class="code" text-anchor="middle">result, next step</text>
+  <path d="M985 832L297 832" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="821" r="0" fill="none"/>
+  <text x="637.5" y="825" class="code" text-anchor="middle">reply text</text>
+  <path d="M290 871L538 871" class="flow" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="860" r="0" fill="none"/>
+  <text x="417.5" y="864" class="code" text-anchor="middle">beforeOutput(text)</text>
+  <path d="M545 902L798 902" class="flowBlue" marker-end="url(#arrowBlue)"/>
+  <circle cx="561" cy="891" r="0" fill="none"/>
+  <text x="675.0" y="895" class="code" text-anchor="middle">POST model_output</text>
+  <path d="M805 933L552 933" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="561" cy="922" r="0" fill="none"/>
+  <text x="675.0" y="926" class="code" text-anchor="middle">verdict</text>
+  <path d="M545 964L297 964" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="306" cy="953" r="0" fill="none"/>
+  <text x="417.5" y="957" class="code" text-anchor="middle">allow, or block (model retries)</text>
+  <path d="M290 995L87 995" class="flowDash" marker-end="url(#arrow)"/>
+  <circle cx="96" cy="984" r="0" fill="none"/>
+  <text x="185.0" y="988" class="code" text-anchor="middle">final answer</text>
+  <rect x="60" y="1036" width="1080" height="50" rx="10" class="node"/>
+  <text x="76" y="1057" class="sd" text-anchor="start">Curblane unreachable, late or answering badly at any hook: the hook throws, OpenWorker parks the run with a safety</text>
+  <text x="76" y="1075" class="sd" text-anchor="start">interruption and nothing runs. Before the first message, session.send itself throws. The app calls resumeSafety() later.</text>
+
+</svg>

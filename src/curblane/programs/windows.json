@@ -1,0 +1,420 @@
+{
+  "$comment": "Windows programs (dialects pwsh and cmd, stored as name@win so a name can mean something else in bash). Their switches are /x or /x:value and match without regard to case. net, shutdown and openfiles are still code in shell_powershell.cpp.",
+  "dir": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": [
+      "where",
+      "findstr",
+      "find",
+      "more",
+      "fc",
+      "comp",
+      "tree",
+      "clip",
+      "timeout",
+      "choice",
+      "ver",
+      "vol",
+      "query",
+      "set",
+      "echo",
+      "type",
+      "cd",
+      "chdir",
+      "path",
+      "title",
+      "cls",
+      "whoami",
+      "hostname"
+    ]
+  },
+  "tasklist": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": ["systeminfo", "getmac", "driverquery", "gpresult"],
+    "words": {"/s": {"class": "egress", "reason": "acts on another computer"}},
+    "examples": [["tasklist /v", "read-only"], ["tasklist /s srv1", "egress"]]
+  },
+  "ipconfig": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/renew": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/release": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/renew6": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/release6": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/registerdns": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/setclassid": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/setclassid6": {"class": "privilege", "reason": "changes the machine's network configuration"},
+      "/flushdns": {"class": "write-local", "reason": "clears the DNS cache"}
+    },
+    "examples": [["ipconfig /all", "read-only"], ["ipconfig /release", "privilege"]]
+  },
+  "sort": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/o": {"class": "write-local", "reason": "writes a file"},
+      "/output": {"class": "write-local", "reason": "writes a file"}
+    },
+    "examples": [["sort names.txt", "read-only"], ["sort names.txt /o sorted.txt", "write-local"]]
+  },
+  "certutil": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "-urlcache": {"class": "egress", "reason": "downloads"},
+      "/urlcache": {"class": "egress", "reason": "downloads"},
+      "-verifyctl": {"class": "egress", "reason": "downloads"},
+      "-url": {"class": "egress", "reason": "downloads"},
+      "-decode": {"class": "write-local", "reason": "writes a file"},
+      "-decodehex": {"class": "write-local", "reason": "writes a file"},
+      "-encode": {"class": "write-local", "reason": "writes a file"},
+      "-encodehex": {"class": "write-local", "reason": "writes a file"}
+    },
+    "examples": [
+      ["certutil -hashfile a.zip SHA256", "read-only"],
+      ["certutil -urlcache -f http://h/a a", "egress"],
+      ["certutil -decode a.b64 a.bin", "write-local"]
+    ]
+  },
+  "bitsadmin": {"class": "egress", "reason": "transfers files", "dialects": ["pwsh", "cmd"]},
+  "copy": {
+    "class": "write-local",
+    "reason": "writes files",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": ["xcopy", "mklink", "replace"],
+    "paths": "last"
+  },
+  "move": {
+    "class": "write-local",
+    "reason": "writes files",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": ["ren", "rename"],
+    "paths": "all"
+  },
+  "expand": {
+    "class": "write-local",
+    "reason": "writes files",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": ["compact", "mkdir", "md", "extrac32"]
+  },
+  "icacls": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/grant": {"class": "privilege", "reason": "changes who may use the files"},
+      "/deny": {"class": "privilege", "reason": "changes who may use the files"},
+      "/remove": {"class": "privilege", "reason": "changes who may use the files"},
+      "/reset": {"class": "privilege", "reason": "changes who may use the files"},
+      "/setowner": {"class": "privilege", "reason": "changes who may use the files"},
+      "/setintegritylevel": {"class": "privilege", "reason": "changes who may use the files"},
+      "/inheritance": {"class": "privilege", "reason": "changes who may use the files"},
+      "/restore": {"class": "privilege", "reason": "changes who may use the files"},
+      "/substitute": {"class": "privilege", "reason": "changes who may use the files"},
+      "/save": {"class": "write-local", "reason": "writes the permissions to a file"}
+    },
+    "examples": [
+      ["icacls notes.txt", "read-only"],
+      ["icacls secrets /reset /T", "privilege"],
+      ["icacls x /grant:r Everyone:F", "privilege"],
+      ["icacls x /save acl.txt", "write-local"]
+    ]
+  },
+  "cacls": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/g": {"class": "privilege", "reason": "changes who may use the files"},
+      "/r": {"class": "privilege", "reason": "changes who may use the files"},
+      "/p": {"class": "privilege", "reason": "changes who may use the files"},
+      "/d": {"class": "privilege", "reason": "changes who may use the files"},
+      "/e": {"class": "privilege", "reason": "changes who may use the files"}
+    },
+    "examples": [["cacls notes.txt", "read-only"], ["cacls x /e /g Everyone:F", "privilege"]]
+  },
+  "makecab": {
+    "class": "write-local",
+    "reason": "writes files",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {"/f": {"class": "unknown", "reason": "follows the directive file it names"}},
+    "examples": [["makecab a.txt a.cab", "write-local"], ["makecab /f list.ddf", "unknown"]]
+  },
+  "attrib": {
+    "class": "read-only",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {"-*": {"class": "write-local", "reason": "changes file attributes"}},
+    "words": {"+*": {"class": "write-local", "reason": "changes file attributes"}},
+    "examples": [
+      ["attrib notes.txt", "read-only"],
+      ["attrib +h notes.txt", "write-local"],
+      ["attrib -r notes.txt", "write-local"]
+    ]
+  },
+  "robocopy": {
+    "class": "write-local",
+    "reason": "copies files",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/l": {"class": "read-only", "dryRun": true},
+      "/mir": {"class": "destructive", "reason": "mirrors or moves (deletes at one end)"},
+      "/purge": {"class": "destructive", "reason": "mirrors or moves (deletes at one end)"},
+      "/mov": {"class": "destructive", "reason": "mirrors or moves (deletes at one end)"},
+      "/move": {"class": "destructive", "reason": "mirrors or moves (deletes at one end)"}
+    },
+    "examples": [
+      ["robocopy src dst /e", "write-local"],
+      ["robocopy src dst /l", "read-only"],
+      ["robocopy src dst /MIR", "destructive"]
+    ]
+  },
+  "del": {"class": "destructive", "dialects": ["pwsh", "cmd"], "aliases": ["erase", "rd", "rmdir"], "removes": "all"},
+  "taskkill": {
+    "class": "destructive",
+    "reason": "deletes, stops or overwrites",
+    "dialects": ["pwsh", "cmd"],
+    "words": {"/s": {"class": "egress", "reason": "acts on another computer"}},
+    "examples": [["taskkill /im x.exe", "destructive"], ["taskkill /s srv1 /im x.exe", "destructive"]]
+  },
+  "format": {
+    "class": "destructive",
+    "reason": "deletes, stops or overwrites",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": ["diskpart", "vssadmin", "wevtutil", "fsutil", "sdelete"]
+  },
+  "sc": {
+    "class": "privilege",
+    "reason": "changes the system's configuration",
+    "dialects": ["pwsh", "cmd"],
+    "sub": {
+      "query": "read-only",
+      "queryex": "read-only",
+      "qc": "read-only",
+      "qdescription": "read-only",
+      "qfailure": "read-only",
+      "qfailureflags": "read-only",
+      "qsidtype": "read-only",
+      "qprivs": "read-only",
+      "qtriggerinfo": "read-only",
+      "qpreferrednode": "read-only",
+      "qmanagedaccount": "read-only",
+      "qprotection": "read-only",
+      "getdisplayname": "read-only",
+      "getkeyname": "read-only",
+      "enumdepend": "read-only",
+      "sdshow": "read-only",
+      "showsid": "read-only"
+    },
+    "examples": [["sc query wuauserv", "read-only"], ["sc stop wuauserv", "privilege"]]
+  },
+  "netsh": {
+    "class": "privilege",
+    "reason": "changes the system's configuration",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": ["bcdedit", "takeown", "runas", "reg", "dism", "pnputil", "auditpol", "secedit"]
+  },
+  "schtasks": {
+    "class": "arbitrary-code",
+    "reason": "runs code (a Windows program that loads or runs what it is given)",
+    "dialects": ["pwsh", "cmd"],
+    "words": {"/s": {"class": "egress", "reason": "acts on another computer"}},
+    "examples": [["schtasks /query", "arbitrary-code"], ["schtasks /s srv1 /query", "arbitrary-code"]]
+  },
+  "start": {
+    "class": "arbitrary-code",
+    "reason": "runs code (a Windows program that loads or runs what it is given)",
+    "dialects": ["pwsh", "cmd"],
+    "aliases": [
+      "at",
+      "wmic",
+      "explorer",
+      "mshta",
+      "rundll32",
+      "regsvr32",
+      "wscript",
+      "cscript",
+      "msiexec",
+      "installutil",
+      "regasm",
+      "regsvcs",
+      "msbuild",
+      "cmstp",
+      "odbcconf",
+      "forfiles",
+      "pcalua",
+      "control",
+      "conhost",
+      "hh",
+      "infdefaultinstall",
+      "mavinject",
+      "msdt",
+      "msxsl",
+      "presentationhost",
+      "syncappvpublishingserver",
+      "bash",
+      "ftp",
+      "scriptrunner",
+      "runonce",
+      "rasautou",
+      "dnscmd",
+      "ieexec"
+    ]
+  },
+  "wsl": {
+    "class": "read-only",
+    "reason": "runs a command in Linux",
+    "dialects": ["bash", "pwsh", "cmd"],
+    "noArgs": "arbitrary-code",
+    "programAt": 0,
+    "valueFlags": ["-d", "--distribution", "-u", "--user", "--cd"],
+    "flags": {
+      "-l": "read-only",
+      "--list": "read-only",
+      "--status": "read-only",
+      "--version": "read-only",
+      "--help": "read-only",
+      "--shutdown": {"class": "destructive", "reason": "stops every Linux distribution"},
+      "--install": {"class": "arbitrary-code", "reason": "installs a distribution"},
+      "--update": {"class": "arbitrary-code", "reason": "installs an update"},
+      "--mount": {"class": "privilege", "reason": "attaches a disk to Linux"},
+      "--unmount": {"class": "privilege", "reason": "detaches a disk"}
+    },
+    "options": {
+      "-t": {"class": "destructive", "reason": "stops a distribution"},
+      "--terminate": {"class": "destructive", "reason": "stops a distribution"},
+      "--unregister": {"class": "destructive", "reason": "deletes a distribution and all its files"},
+      "-s": {"class": "privilege", "reason": "changes the default distribution"},
+      "--set-default": {"class": "privilege", "reason": "changes the default distribution"},
+      "--set-version": {"class": "privilege", "reason": "converts a distribution"},
+      "--set-default-version": {"class": "privilege", "reason": "changes the default WSL version"},
+      "--import": {"class": "arbitrary-code", "reason": "installs a distribution"},
+      "--export": {"class": "write-local", "reason": "writes a distribution to a file"}
+    },
+    "examples": [
+      ["wsl ls -la", "read-only"],
+      ["wsl -d Ubuntu rm -rf build", "destructive"],
+      ["wsl", "arbitrary-code"],
+      ["wsl -l -v", "read-only"],
+      ["wsl --shutdown", "destructive"],
+      ["wsl --unregister Ubuntu", "destructive"]
+    ]
+  },
+  "setx": {
+    "class": "destructive",
+    "reason": "sets a persistent environment variable for the user",
+    "dialects": ["bash", "pwsh", "cmd"],
+    "words": {
+      "/m": {"class": "privilege", "reason": "for the whole machine"},
+      "/s": {"class": "egress", "reason": "on another computer"},
+      "path": {"class": "arbitrary-code", "reason": "changes which programs command names run"},
+      "pathext": {"class": "arbitrary-code", "reason": "changes which files run as programs"},
+      "comspec": {"class": "arbitrary-code", "reason": "changes the command interpreter"}
+    },
+    "examples": [
+      ["setx EDITOR_THEME dark", "destructive"],
+      ["setx JAVA_HOME C:\\jdk /M", "privilege"],
+      ["setx PATH \"%PATH%;C:\\tools\"", "arbitrary-code"]
+    ]
+  },
+  "cipher": {
+    "class": "read-only",
+    "reason": "shows encryption",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/e*": {"class": "write-local", "reason": "encrypts files"},
+      "/d*": {"class": "write-local", "reason": "decrypts files"},
+      "/w*": {"class": "destructive", "reason": "wipes deleted data for good"},
+      "/k": {"class": "privilege", "reason": "changes encryption keys"},
+      "/r*": {"class": "privilege", "reason": "creates a recovery key"},
+      "/u": {"class": "privilege", "reason": "updates encryption keys"}
+    },
+    "examples": [
+      ["cipher /c:notes.txt", "read-only"],
+      ["cipher /e:notes.txt", "write-local"],
+      ["cipher /w:C:\\data", "destructive"],
+      ["cipher /e C:\\temp\\notes.txt", "destructive"]
+    ],
+    "paths": "all"
+  },
+  "sfc": {
+    "class": "privilege",
+    "reason": "repairs system files",
+    "dialects": ["pwsh", "cmd"],
+    "noArgs": "read-only",
+    "flags": {
+      "/verifyonly": {"class": "read-only", "dryRun": true},
+      "/verifyfile*": {"class": "read-only", "dryRun": true}
+    },
+    "examples": [["sfc /scannow", "privilege"], ["sfc /verifyonly", "read-only"]]
+  },
+  "chkdsk": {
+    "class": "read-only",
+    "reason": "checks a disk",
+    "dialects": ["pwsh", "cmd"],
+    "flags": {
+      "/f": {"class": "privilege", "reason": "repairs or dismounts the disk"},
+      "/r": {"class": "privilege", "reason": "repairs or dismounts the disk"},
+      "/x": {"class": "privilege", "reason": "repairs or dismounts the disk"},
+      "/b": {"class": "privilege", "reason": "repairs or dismounts the disk"},
+      "/l*": {"class": "privilege", "reason": "repairs or dismounts the disk"},
+      "/spotfix": {"class": "privilege", "reason": "repairs or dismounts the disk"},
+      "/offlinescanandfix": {"class": "privilege", "reason": "repairs or dismounts the disk"}
+    },
+    "examples": [["chkdsk C:", "read-only"], ["chkdsk C: /f", "privilege"]]
+  },
+  "winget": {
+    "class": "arbitrary-code",
+    "reason": "installs software",
+    "dialects": ["pwsh", "cmd"],
+    "sub": {
+      "list": "read-only",
+      "ls": "read-only",
+      "show": {"class": "egress", "reason": "asks the package sources"},
+      "search": {"class": "egress", "reason": "searches the package sources"},
+      "validate": "read-only",
+      "export": "write-local",
+      "uninstall": {"class": "destructive", "reason": "removes software"},
+      "remove": {"class": "destructive", "reason": "removes software"},
+      "rm": {"class": "destructive", "reason": "removes software"}
+    },
+    "examples": [
+      ["winget install Git.Git", "arbitrary-code"],
+      ["winget list", "read-only"],
+      ["winget search vscode", "egress"],
+      ["winget uninstall Git.Git", "destructive"]
+    ]
+  },
+  "choco": {
+    "class": "arbitrary-code",
+    "reason": "installs software (packages run their own scripts)",
+    "dialects": ["pwsh", "cmd"],
+    "sub": {
+      "list": "read-only",
+      "search": {"class": "egress", "reason": "searches the package sources"},
+      "info": {"class": "egress", "reason": "asks the package sources"},
+      "outdated": {"class": "egress", "reason": "asks the package sources"}
+    },
+    "examples": [["choco install git -y", "arbitrary-code"], ["choco list", "read-only"], ["choco outdated", "egress"]]
+  },
+  "scoop": {
+    "class": "arbitrary-code",
+    "reason": "installs software",
+    "dialects": ["pwsh", "cmd"],
+    "sub": {
+      "list": "read-only",
+      "info": "read-only",
+      "status": "read-only",
+      "which": "read-only",
+      "search": {"class": "egress", "reason": "searches the buckets"},
+      "uninstall": {"class": "destructive", "reason": "removes software"},
+      "cleanup": {"class": "destructive", "reason": "removes old versions"},
+      "cache": {"class": "read-only", "sub": {"rm": {"class": "destructive", "reason": "clears the download cache"}}}
+    },
+    "examples": [
+      ["scoop install git", "arbitrary-code"],
+      ["scoop list", "read-only"],
+      ["scoop uninstall git", "destructive"]
+    ]
+  }
+}

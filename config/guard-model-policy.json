@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "failMode": "closed",
+  "checks": {
+    "prompt-injection": { "on": true },
+    "semantic": { "on": true, "at": ["inbound"], "action": "flag", "advisory": true, "unavailableAction": "block" }
+  }
+}

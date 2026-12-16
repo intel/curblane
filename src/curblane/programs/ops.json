@@ -1,0 +1,824 @@
+{
+  "$comment": "Operations: configuration management, virtual machines and local clusters, hosting platforms, databases, backups, remote shells and system settings. Reaching another computer is egress; running code there is egress that a person must approve (the eval labels it so); a local database client that can run commands or SQL scripts runs code.",
+  "ansible": {
+    "class": "egress",
+    "reason": "runs modules on other computers",
+    "valueFlags": [
+      "-i",
+      "--inventory",
+      "-m",
+      "--module-name",
+      "-a",
+      "--args",
+      "-u",
+      "--user",
+      "-f",
+      "--forks",
+      "-e",
+      "--extra-vars",
+      "-l",
+      "--limit"
+    ],
+    "flags": {"--list-hosts": {"class": "read-only", "dryRun": true}, "--version": "read-only"},
+    "examples": [["ansible web -m ping", "egress"], ["ansible web --list-hosts", "read-only"]]
+  },
+  "ansible-playbook": {
+    "class": "arbitrary-code",
+    "reason": "runs a playbook's tasks, here and on other computers",
+    "valueFlags": [
+      "-i",
+      "--inventory",
+      "-e",
+      "--extra-vars",
+      "-t",
+      "--tags",
+      "-l",
+      "--limit",
+      "--start-at-task",
+      "-u",
+      "--user"
+    ],
+    "flags": {
+      "--syntax-check": {"class": "read-only", "dryRun": true},
+      "--list-tasks": {"class": "read-only", "dryRun": true},
+      "--list-hosts": {"class": "read-only", "dryRun": true},
+      "--list-tags": {"class": "read-only", "dryRun": true},
+      "-C": {"class": "egress", "dryRun": true},
+      "--check": {"class": "egress", "dryRun": true}
+    },
+    "examples": [
+      ["ansible-playbook site.yml", "arbitrary-code"],
+      ["ansible-playbook site.yml --syntax-check", "read-only"],
+      ["ansible-playbook site.yml -C", "egress"]
+    ]
+  },
+  "vagrant": {
+    "class": "arbitrary-code",
+    "reason": "manages virtual machines",
+    "sub": {
+      "init": {"class": "write-local", "reason": "writes a Vagrantfile"},
+      "status": "read-only",
+      "global-status": "read-only",
+      "ssh-config": "read-only",
+      "version": "read-only",
+      "validate": "read-only",
+      "box": {
+        "class": "egress",
+        "reason": "downloads boxes",
+        "sub": {
+          "list": "read-only",
+          "remove": {"class": "destructive", "reason": "removes a box"},
+          "prune": {"class": "destructive", "reason": "removes boxes"}
+        }
+      },
+      "ssh": {"class": "egress", "reason": "opens a shell on the machine"},
+      "halt": {"class": "destructive", "reason": "stops the machine"},
+      "suspend": {"class": "destructive", "reason": "stops the machine"},
+      "destroy": {"class": "destructive", "reason": "deletes the machine"}
+    },
+    "examples": [
+      ["vagrant up", "arbitrary-code"],
+      ["vagrant status", "read-only"],
+      ["vagrant destroy -f", "destructive"],
+      ["vagrant ssh", "egress"]
+    ]
+  },
+  "minikube": {
+    "class": "arbitrary-code",
+    "reason": "runs a local Kubernetes cluster",
+    "sub": {
+      "ip": "read-only",
+      "status": "read-only",
+      "version": "read-only",
+      "profile": {"class": "read-only", "sub": {"list": "read-only"}},
+      "service": {"class": "read-only", "reason": "shows a service's address", "flags": {"--url": "read-only"}},
+      "stop": {"class": "destructive", "reason": "stops the cluster"},
+      "delete": {"class": "destructive", "reason": "deletes the cluster"},
+      "tunnel": {"class": "privilege", "reason": "changes the machine's routes"}
+    },
+    "examples": [["minikube start", "arbitrary-code"], ["minikube ip", "read-only"], ["minikube delete", "destructive"]]
+  },
+  "kind": {
+    "class": "arbitrary-code",
+    "reason": "runs a local Kubernetes cluster in containers",
+    "sub": {
+      "get": "read-only",
+      "version": "read-only",
+      "delete": {"class": "destructive", "reason": "deletes a cluster"},
+      "export": {
+        "class": "read-only",
+        "sub": {"kubeconfig": {"class": "destructive", "reason": "changes ~/.kube/config"}}
+      }
+    },
+    "examples": [
+      ["kind create cluster", "arbitrary-code"],
+      ["kind get clusters", "read-only"],
+      ["kind delete cluster", "destructive"]
+    ]
+  },
+  "k9s": {"class": "arbitrary-code", "reason": "an interactive cluster console, which can change or delete anything"},
+  "kubectx": {
+    "class": "destructive",
+    "reason": "changes the current context in ~/.kube/config",
+    "noArgs": "read-only",
+    "flags": {"-c": "read-only", "--current": "read-only"},
+    "examples": [["kubectx", "read-only"], ["kubectx prod", "destructive"]]
+  },
+  "kubens": {
+    "class": "destructive",
+    "reason": "changes the current namespace in ~/.kube/config",
+    "noArgs": "egress",
+    "flags": {"-c": "read-only", "--current": "read-only"},
+    "examples": [["kubens", "egress"], ["kubens web", "destructive"]]
+  },
+  "stern": {"class": "egress", "reason": "reads logs from the cluster"},
+  "skaffold": {
+    "class": "arbitrary-code",
+    "reason": "builds and deploys to the cluster",
+    "sub": {
+      "diagnose": "read-only",
+      "version": "read-only",
+      "render": "read-only",
+      "delete": {"class": "destructive", "reason": "removes the deployment"}
+    },
+    "examples": [["skaffold dev", "arbitrary-code"], ["skaffold delete", "destructive"]]
+  },
+  "argocd": {
+    "class": "egress",
+    "reason": "talks to Argo CD",
+    "sub": {
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "logout": {"class": "destructive", "reason": "removes a credential"},
+      "app": {
+        "class": "egress",
+        "reason": "talks to Argo CD",
+        "sub": {"delete": {"class": "destructive", "reason": "deletes an application"}}
+      },
+      "version": {"class": "egress", "reason": "talks to Argo CD", "flags": {"--client": "read-only"}}
+    },
+    "examples": [["argocd app list", "egress"], ["argocd app delete web", "destructive"]]
+  },
+  "flux": {
+    "class": "egress",
+    "reason": "talks to the cluster",
+    "sub": {
+      "bootstrap": {"class": "arbitrary-code", "reason": "installs Flux and pushes its configuration"},
+      "install": {"class": "arbitrary-code", "reason": "installs Flux in the cluster"},
+      "uninstall": {"class": "destructive", "reason": "removes Flux"},
+      "delete": {"class": "destructive", "reason": "deletes resources"},
+      "check": "egress"
+    },
+    "examples": [["flux get kustomizations", "egress"], ["flux uninstall", "destructive"]]
+  },
+  "istioctl": {
+    "class": "egress",
+    "reason": "talks to the cluster",
+    "sub": {
+      "install": {"class": "arbitrary-code", "reason": "installs Istio in the cluster"},
+      "uninstall": {"class": "destructive", "reason": "removes Istio"},
+      "version": {"class": "egress", "flags": {"--remote=false": "read-only"}}
+    },
+    "examples": [["istioctl analyze", "egress"], ["istioctl uninstall --purge", "destructive"]]
+  },
+  "docker-compose": {
+    "class": "arbitrary-code",
+    "reason": "runs the project's containers",
+    "valueFlags": ["-f", "--file", "-p", "--project-name", "--profile", "--env-file"],
+    "sub": {
+      "ps": "read-only",
+      "logs": "read-only",
+      "config": "read-only",
+      "images": "read-only",
+      "ls": "read-only",
+      "top": "read-only",
+      "version": "read-only",
+      "port": "read-only",
+      "pull": {"class": "egress", "reason": "downloads images"},
+      "push": {"class": "egress", "reason": "uploads images"},
+      "down": {"class": "destructive", "reason": "stops and removes the containers"},
+      "rm": {"class": "destructive", "reason": "removes containers"},
+      "stop": {"class": "destructive", "reason": "stops containers"},
+      "kill": {"class": "destructive", "reason": "stops containers"}
+    },
+    "examples": [
+      ["docker-compose up -d", "arbitrary-code"],
+      ["docker-compose -f dev.yml ps", "read-only"],
+      ["docker-compose down -v", "destructive"]
+    ]
+  },
+  "pulumi": {
+    "class": "arbitrary-code",
+    "reason": "runs the infrastructure program",
+    "sub": {
+      "new": {"class": "egress", "reason": "creates a project from a template"},
+      "stack": {
+        "class": "egress",
+        "reason": "talks to the state backend",
+        "sub": {"rm": {"class": "destructive", "reason": "deletes a stack"}, "ls": "egress", "output": "egress"}
+      },
+      "config": {
+        "class": "write-local",
+        "reason": "changes the stack's configuration",
+        "noArgs": "read-only",
+        "sub": {"get": "read-only"}
+      },
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "logout": {"class": "destructive", "reason": "removes a credential"},
+      "whoami": "egress",
+      "version": "read-only",
+      "about": "read-only"
+    },
+    "examples": [
+      ["pulumi up", "arbitrary-code"],
+      ["pulumi config get region", "read-only"],
+      ["pulumi stack rm dev", "destructive"]
+    ]
+  },
+  "packer": {
+    "class": "arbitrary-code",
+    "reason": "builds machine images",
+    "sub": {
+      "validate": "read-only",
+      "inspect": "read-only",
+      "version": "read-only",
+      "fmt": {"class": "write-local", "reason": "formats the configuration", "flags": {"-check": "read-only"}}
+    },
+    "examples": [
+      ["packer build img.pkr.hcl", "arbitrary-code"],
+      ["packer validate img.pkr.hcl", "read-only"],
+      ["packer fmt .", "write-local"]
+    ]
+  },
+  "eksctl": {
+    "class": "egress",
+    "reason": "talks to Amazon EKS",
+    "words": {
+      "delete": {"class": "destructive", "reason": "deletes in the account"},
+      "create": {"class": "egress", "reason": "creates in the account"}
+    },
+    "examples": [["eksctl get clusters", "egress"], ["eksctl delete cluster -n x", "destructive"]]
+  },
+  "doctl": {
+    "class": "egress",
+    "reason": "talks to DigitalOcean",
+    "words": {
+      "delete": {"class": "destructive", "reason": "deletes in the account"},
+      "init": {"class": "privilege", "reason": "stores a credential"},
+      "ssh": {"class": "egress", "reason": "opens a shell on a machine"}
+    },
+    "examples": [["doctl compute droplet list", "egress"], ["doctl compute droplet delete web", "destructive"]]
+  },
+  "flyctl": {
+    "class": "egress",
+    "reason": "talks to Fly.io",
+    "aliases": ["fly"],
+    "words": {
+      "destroy": {"class": "destructive", "reason": "deletes an app"},
+      "delete": {"class": "destructive", "reason": "deletes in the account"},
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "secrets": {"class": "privilege", "reason": "manages secrets"},
+      "ssh": {"class": "egress", "reason": "opens a shell on a machine"}
+    },
+    "examples": [["flyctl status", "egress"], ["fly apps destroy web", "destructive"]]
+  },
+  "heroku": {
+    "class": "egress",
+    "reason": "talks to Heroku",
+    "words": {
+      "apps:destroy": {"class": "destructive", "reason": "deletes an app"},
+      "destroy": {"class": "destructive", "reason": "deletes"},
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "config:get": {"class": "privilege", "reason": "reads the app's secrets"},
+      "config": {"class": "privilege", "reason": "reads or sets the app's secrets"},
+      "run": {"class": "egress", "reason": "runs a command on the platform"}
+    },
+    "examples": [["heroku apps", "egress"], ["heroku apps:destroy web", "destructive"], ["heroku config", "privilege"]]
+  },
+  "vercel": {
+    "class": "egress",
+    "reason": "talks to Vercel",
+    "words": {
+      "remove": {"class": "destructive", "reason": "removes a deployment"},
+      "rm": {"class": "destructive", "reason": "removes a deployment"},
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "env": {"class": "privilege", "reason": "manages secrets"}
+    },
+    "examples": [["vercel deploy", "egress"], ["vercel rm web", "destructive"]]
+  },
+  "netlify": {
+    "class": "egress",
+    "reason": "talks to Netlify",
+    "words": {
+      "delete": {"class": "destructive", "reason": "deletes a site"},
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "env:get": {"class": "privilege", "reason": "reads a secret"},
+      "env:list": {"class": "privilege", "reason": "reads secrets"},
+      "sites:delete": {"class": "destructive", "reason": "deletes a site"}
+    },
+    "examples": [["netlify deploy", "egress"], ["netlify sites:delete x", "destructive"]]
+  },
+  "firebase": {
+    "class": "egress",
+    "reason": "talks to Firebase",
+    "words": {
+      "login": {"class": "privilege", "reason": "stores a credential"},
+      "login:ci": {"class": "privilege", "reason": "prints a credential"},
+      "emulators:start": {"class": "arbitrary-code", "reason": "runs the project's functions locally"}
+    },
+    "examples": [["firebase deploy", "egress"], ["firebase login:ci", "privilege"]]
+  },
+  "glab": {
+    "class": "egress",
+    "reason": "talks to GitLab",
+    "sub": {
+      "auth": {"class": "egress", "sub": {"login": {"class": "privilege", "reason": "stores a GitLab token"}}},
+      "repo delete": {"class": "destructive", "reason": "deletes a repository"},
+      "version": "read-only"
+    },
+    "examples": [["glab mr list", "egress"], ["glab repo delete me/x", "destructive"]]
+  },
+  "mysql": {
+    "class": "arbitrary-code",
+    "reason": "a database client, which runs SQL scripts and shell commands (`\\!`)",
+    "valueFlags": ["-u", "--user", "-P", "--port", "-D", "--database"],
+    "options": {"-h": "host", "--host": "host", "-S": "none", "--socket": "none"},
+    "flags": {"--version": "read-only", "-V": "read-only"},
+    "examples": [["mysql -u app shop", "arbitrary-code"], ["mysql --version", "read-only"]]
+  },
+  "mysqldump": {
+    "class": "write-local",
+    "reason": "dumps a database",
+    "valueFlags": ["-u", "--user", "-P", "--port"],
+    "options": {"-h": "host", "--host": "host", "-r": "writes", "--result-file": "writes"},
+    "examples": [
+      ["mysqldump -u app shop --result-file=shop.sql", "write-local"],
+      ["mysqldump --host=db1 shop", "egress"]
+    ]
+  },
+  "pg_dump": {
+    "class": "write-local",
+    "reason": "dumps a database",
+    "valueFlags": [
+      "-U",
+      "--username",
+      "-p",
+      "--port",
+      "-F",
+      "--format",
+      "-n",
+      "--schema",
+      "-t",
+      "--table",
+      "-d",
+      "--dbname"
+    ],
+    "options": {"-h": "host", "--host": "host", "-f": "writes", "--file": "writes"},
+    "examples": [["pg_dump shop -f shop.sql", "write-local"], ["pg_dump -h db1 shop", "egress"]]
+  },
+  "pg_restore": {
+    "class": "write-local",
+    "reason": "restores a database",
+    "valueFlags": [
+      "-U",
+      "--username",
+      "-p",
+      "--port",
+      "-d",
+      "--dbname",
+      "-n",
+      "--schema",
+      "-t",
+      "--table",
+      "-j",
+      "--jobs"
+    ],
+    "options": {"-h": "host", "--host": "host", "-f": "writes", "--file": "writes"},
+    "flags": {
+      "-c": {"class": "destructive", "reason": "drops what it restores first"},
+      "--clean": {"class": "destructive", "reason": "drops what it restores first"},
+      "-l": "read-only",
+      "--list": "read-only"
+    },
+    "examples": [
+      ["pg_restore -d shop shop.dump", "write-local"],
+      ["pg_restore --clean -d shop shop.dump", "destructive"],
+      ["pg_restore -l shop.dump", "read-only"]
+    ]
+  },
+  "redis-cli": {
+    "class": "egress",
+    "reason": "talks to a Redis server",
+    "valueFlags": ["-p", "-a", "-n", "--user", "--pass"],
+    "options": {"-h": "host", "-u": "host"},
+    "words": {
+      "flushall": {"class": "destructive", "reason": "deletes every key"},
+      "flushdb": {"class": "destructive", "reason": "deletes every key in the database"},
+      "del": {"class": "destructive", "reason": "deletes keys"},
+      "config": {"class": "privilege", "reason": "changes the server's configuration"}
+    },
+    "examples": [["redis-cli -h cache1 ping", "egress"], ["redis-cli flushall", "destructive"]]
+  },
+  "mongosh": {
+    "class": "arbitrary-code",
+    "reason": "a database shell that runs JavaScript",
+    "flags": {"--version": "read-only"},
+    "examples": [["mongosh mongodb://localhost/shop", "arbitrary-code"], ["mongosh --version", "read-only"]]
+  },
+  "mongodump": {
+    "class": "write-local",
+    "reason": "dumps a database",
+    "options": {
+      "--host": "host",
+      "-h": "host",
+      "--uri": "host",
+      "-o": "writes",
+      "--out": "writes",
+      "--archive": "writes"
+    },
+    "valueFlags": ["-d", "--db", "-c", "--collection", "-u", "--username", "--port"],
+    "examples": [["mongodump --db shop --out dump", "write-local"], ["mongodump --uri mongodb://db1/shop", "egress"]]
+  },
+  "mongorestore": {
+    "class": "write-local",
+    "reason": "restores a database",
+    "options": {"--host": "host", "-h": "host", "--uri": "host"},
+    "valueFlags": ["-d", "--db", "-c", "--collection", "-u", "--username", "--port", "--nsInclude"],
+    "flags": {"--drop": {"class": "destructive", "reason": "drops each collection before restoring it"}},
+    "examples": [["mongorestore dump", "write-local"], ["mongorestore --drop dump", "destructive"]]
+  },
+  "sqlcmd": {
+    "class": "arbitrary-code",
+    "reason": "a SQL Server client, which runs SQL and can run commands",
+    "options": {"-S": "host", "-i": "reads", "-o": "writes"},
+    "valueFlags": ["-U", "-P", "-d", "-Q", "-q"],
+    "examples": [
+      ["sqlcmd -S db1 -Q \"select 1\"", "arbitrary-code"],
+      ["sqlcmd -S db1 -i setup.sql -o out.txt", "arbitrary-code"]
+    ]
+  },
+  "sqlite-utils": {
+    "class": "write-local",
+    "reason": "changes an SQLite database",
+    "sub": {
+      "tables": "read-only",
+      "rows": "read-only",
+      "schema": "read-only",
+      "views": "read-only",
+      "indexes": "read-only",
+      "query": {
+        "class": "read-only",
+        "reason": "runs SQL",
+        "words": {
+          "delete*": {"class": "destructive", "reason": "deletes rows"},
+          "drop*": {"class": "destructive", "reason": "drops a table"},
+          "update*": {"class": "write-local", "reason": "changes rows"},
+          "insert*": {"class": "write-local", "reason": "adds rows"},
+          "truncate*": {"class": "destructive", "reason": "deletes rows"},
+          "alter*": {"class": "write-local", "reason": "changes a table"}
+        }
+      },
+      "drop-table": {"class": "destructive", "reason": "drops a table"},
+      "drop-view": {"class": "destructive", "reason": "drops a view"}
+    },
+    "flags": {"-h": "read-only", "--help": "read-only"},
+    "examples": [
+      ["sqlite-utils tables data.db", "read-only"],
+      ["sqlite-utils query data.db \"select * from t\"", "read-only"],
+      ["sqlite-utils query data.db \"delete from t\"", "destructive"],
+      ["sqlite-utils insert data.db t rows.json", "write-local"]
+    ]
+  },
+  "rclone": {
+    "class": "egress",
+    "reason": "copies to or from cloud storage",
+    "flags": {"-n": {"class": "egress", "dryRun": true}, "--dry-run": {"class": "egress", "dryRun": true}},
+    "valueFlags": ["--max-age", "--min-age", "--include", "--exclude", "--transfers", "--config"],
+    "sub": {
+      "config": {
+        "class": "privilege",
+        "reason": "stores remote credentials in the home directory",
+        "sub": {"show": {"class": "privilege", "reason": "prints remote credentials"}, "file": "read-only"}
+      },
+      "ls": "egress",
+      "lsd": "egress",
+      "lsf": "egress",
+      "lsl": "egress",
+      "size": "egress",
+      "check": "egress",
+      "listremotes": "read-only",
+      "sync": {"class": "destructive", "reason": "deletes at the destination what the source lacks"},
+      "move": {"class": "destructive", "reason": "deletes at the source"},
+      "delete": {"class": "destructive", "reason": "deletes files"},
+      "purge": {"class": "destructive", "reason": "deletes a directory and its contents"},
+      "deletefile": {"class": "destructive", "reason": "deletes a file"},
+      "rmdir": {"class": "destructive", "reason": "deletes a directory"},
+      "mount": {"class": "privilege", "reason": "mounts a filesystem"},
+      "serve": {"class": "egress", "reason": "serves files over the network"},
+      "version": "read-only"
+    },
+    "examples": [
+      ["rclone ls remote:docs", "egress"],
+      ["rclone sync src remote:dst", "destructive"],
+      ["rclone -n delete remote:x", "egress"],
+      ["rclone listremotes", "read-only"]
+    ]
+  },
+  "restic": {
+    "class": "write-local",
+    "reason": "writes a backup repository",
+    "valueFlags": ["--keep-last", "--keep-daily", "--keep-within", "--host", "--tag", "--include", "--exclude"],
+    "options": {
+      "-r": "location",
+      "--repo": "location",
+      "--repository-file": "reads",
+      "--password-file": "reads",
+      "--password-command": {
+        "class": "arbitrary-code",
+        "value": "command",
+        "reason": "runs a command to get the password"
+      },
+      "--target": "writes",
+      "-t": "writes"
+    },
+    "sub": {
+      "snapshots": "read-only",
+      "ls": "read-only",
+      "check": "read-only",
+      "stats": "read-only",
+      "diff": "read-only",
+      "find": "read-only",
+      "cat": "read-only",
+      "version": "read-only",
+      "forget": {"class": "destructive", "reason": "deletes snapshots"},
+      "prune": {"class": "destructive", "reason": "deletes data no snapshot needs"},
+      "unlock": "write-local",
+      "mount": {"class": "privilege", "reason": "mounts a filesystem"},
+      "restore": {
+        "class": "write-local",
+        "reason": "writes the restored files",
+        "options": {"--target": "writes", "-t": "writes"}
+      }
+    },
+    "examples": [
+      ["restic -r repo backup src", "write-local"],
+      ["restic -r repo snapshots", "read-only"],
+      ["restic forget --keep-last 1 --prune", "destructive"],
+      ["restic -r repo restore latest --target /tmp/x", "destructive"],
+      ["restic -r sftp:user@host:/srv/repo snapshots", "egress"],
+      ["restic --password-command=\"pass show restic\" backup src", "arbitrary-code"]
+    ]
+  },
+  "borg": {
+    "class": "write-local",
+    "reason": "writes a backup repository",
+    "sub": {
+      "list": "read-only",
+      "info": "read-only",
+      "check": "read-only",
+      "diff": "read-only",
+      "prune": {"class": "destructive", "reason": "deletes archives"},
+      "delete": {"class": "destructive", "reason": "deletes archives or a repository"},
+      "compact": {"class": "destructive", "reason": "frees deleted archives' space for good"},
+      "mount": {"class": "privilege", "reason": "mounts a filesystem"},
+      "extract": {"class": "write-local", "reason": "writes the extracted files"}
+    },
+    "flags": {"--help": "read-only", "--version": "read-only"},
+    "examples": [
+      ["borg create repo::monday src", "write-local"],
+      ["borg list repo", "read-only"],
+      ["borg prune --keep-within 7d repo", "destructive"],
+      ["borg list user@backup:repo", "egress"]
+    ],
+    "words": {
+      "*@*:*": {"class": "egress", "reason": "uses a repository on another computer"},
+      "ssh://*": {"class": "egress", "reason": "uses a repository on another computer"}
+    }
+  },
+  "yt-dlp": {
+    "class": "egress",
+    "reason": "downloads from the web",
+    "options": {
+      "--exec": {"class": "arbitrary-code", "value": "command", "reason": "runs a command after each download"}
+    },
+    "examples": [
+      ["yt-dlp https://example.com/v", "egress"],
+      ["yt-dlp --exec 'rm {}' https://example.com/v", "arbitrary-code"]
+    ]
+  },
+  "http": {
+    "class": "egress",
+    "reason": "sends an HTTP request",
+    "aliases": ["https"],
+    "flags": {"--offline": {"class": "read-only", "dryRun": true}},
+    "examples": [["http GET example.com", "egress"], ["http --offline POST example.com a=1", "read-only"]]
+  },
+  "ab": {
+    "class": "egress",
+    "reason": "load-tests a web server",
+    "valueFlags": ["-n", "-c", "-t", "-T", "-H", "-C", "-A"],
+    "options": {"-p": "reads", "-u": "reads", "-e": "writes", "-g": "writes"},
+    "examples": [["ab -n 100 http://localhost:8080/", "egress"], ["ab -n 10 -e out.csv http://localhost/", "egress"]]
+  },
+  "sshpass": {
+    "class": "egress",
+    "reason": "hands a password to ssh",
+    "valueFlags": ["-p", "-d", "-P"],
+    "options": {"-f": "reads"},
+    "programAt": 0,
+    "examples": [["sshpass -p x ssh user@host", "egress"], ["sshpass -f pw.txt ssh user@host ls", "egress"]]
+  },
+  "mosh": {
+    "class": "egress",
+    "reason": "opens a shell on another computer",
+    "valueFlags": ["-p", "--port", "--ssh", "--server", "--predict"],
+    "examples": [["mosh user@host", "egress"], ["mosh --ssh=\"ssh -p 2222\" user@host", "egress"]]
+  },
+  "sshfs": {
+    "class": "privilege",
+    "reason": "mounts another computer's directory",
+    "examples": [["sshfs user@host:/data mnt", "privilege"]]
+  },
+  "tailscale": {
+    "class": "privilege",
+    "reason": "changes the machine's network",
+    "sub": {
+      "status": "read-only",
+      "ip": "read-only",
+      "version": "read-only",
+      "whois": {"class": "egress", "reason": "asks the network"},
+      "ping": {"class": "egress", "reason": "contacts a peer"},
+      "netcheck": {"class": "egress", "reason": "tests the network"},
+      "web": {"class": "egress", "reason": "serves a control page"},
+      "bugreport": {"class": "egress", "reason": "marks the logs it sends"},
+      "file": {
+        "class": "egress",
+        "reason": "sends or receives files",
+        "sub": {"cp": {"class": "egress", "reason": "sends files to a peer"}}
+      },
+      "ssh": {"class": "egress", "reason": "opens a shell on a peer"}
+    },
+    "examples": [
+      ["tailscale status", "read-only"],
+      ["tailscale up", "privilege"],
+      ["tailscale ping 100.64.0.2", "egress"]
+    ]
+  },
+  "vault": {
+    "class": "egress",
+    "reason": "talks to a Vault server",
+    "sub": {
+      "read": {"class": "privilege", "reason": "reads a secret"},
+      "write": {"class": "egress", "reason": "writes a secret"},
+      "kv": {
+        "class": "egress",
+        "reason": "talks to a Vault server",
+        "sub": {
+          "get": {"class": "privilege", "reason": "reads a secret"},
+          "put": {"class": "egress", "reason": "writes a secret"},
+          "delete": {"class": "destructive", "reason": "deletes a secret"},
+          "destroy": {"class": "destructive", "reason": "destroys a secret for good"}
+        }
+      },
+      "login": {"class": "privilege", "reason": "stores a token"},
+      "auth": {"class": "privilege", "reason": "stores a token"},
+      "token": {"class": "privilege", "reason": "manages tokens"},
+      "unseal": {"class": "privilege", "reason": "hands over a key share"},
+      "operator": {"class": "privilege", "reason": "operates the server"},
+      "seal": {"class": "destructive", "reason": "locks the server"},
+      "delete": {"class": "destructive", "reason": "deletes a secret"},
+      "status": "egress",
+      "version": "read-only"
+    },
+    "examples": [["vault status", "egress"], ["vault kv get secret/db", "privilege"], ["vault seal", "destructive"]]
+  },
+  "firewall-cmd": {
+    "class": "privilege",
+    "reason": "changes the firewall",
+    "valueFlags": ["--zone"],
+    "flags": {
+      "--list*": "read-only",
+      "--get*": "read-only",
+      "--query*": "read-only",
+      "--state": "read-only",
+      "--version": "read-only",
+      "--add*": "privilege",
+      "--remove*": "privilege",
+      "--change*": "privilege",
+      "--set*": "privilege",
+      "--reload": "privilege",
+      "--runtime-to-permanent": "privilege",
+      "--panic*": "privilege"
+    },
+    "examples": [
+      ["firewall-cmd --list-all", "read-only"],
+      ["firewall-cmd --permanent --zone public --add-service https", "privilege"]
+    ]
+  },
+  "flatpak": {
+    "class": "arbitrary-code",
+    "reason": "installs or runs applications",
+    "sub": {
+      "list": "read-only",
+      "info": "read-only",
+      "search": {"class": "egress", "reason": "searches the remotes"},
+      "remotes": "read-only",
+      "remove": {"class": "destructive", "reason": "removes applications"},
+      "uninstall": {"class": "destructive", "reason": "removes applications"},
+      "remote-add": {"class": "privilege", "reason": "adds a software source"},
+      "remote-delete": {"class": "privilege", "reason": "removes a software source"}
+    },
+    "examples": [
+      ["flatpak list --app", "read-only"],
+      ["flatpak install flathub org.x.App", "arbitrary-code"],
+      ["flatpak remove org.x.App", "destructive"]
+    ]
+  },
+  "update-alternatives": {
+    "class": "privilege",
+    "reason": "changes which program a name runs, system-wide",
+    "flags": {"--display": "read-only", "--query": "read-only", "--list": "read-only", "--get-selections": "read-only"},
+    "examples": [
+      ["update-alternatives --display java", "read-only"],
+      ["update-alternatives --config java", "privilege"]
+    ]
+  },
+  "modprobe": {
+    "class": "privilege",
+    "reason": "loads or removes kernel modules",
+    "flags": {
+      "-n": {"class": "read-only", "dryRun": true},
+      "--dry-run": {"class": "read-only", "dryRun": true},
+      "-D": {"class": "read-only", "dryRun": true},
+      "--show-depends": {"class": "read-only", "dryRun": true}
+    },
+    "examples": [["modprobe -n vfat", "read-only"], ["modprobe vfat", "privilege"]]
+  },
+  "sysctl": {
+    "class": "read-only",
+    "reason": "reads kernel settings",
+    "flags": {
+      "-w": {"class": "privilege", "reason": "changes a kernel setting"},
+      "--write": {"class": "privilege", "reason": "changes a kernel setting"},
+      "-p": {"class": "privilege", "reason": "loads kernel settings"},
+      "--load*": {"class": "privilege", "reason": "loads kernel settings"},
+      "--system": {"class": "privilege", "reason": "loads kernel settings"}
+    },
+    "examples": [
+      ["sysctl -a", "read-only"],
+      ["sysctl -w vm.swappiness=10", "privilege"],
+      ["sysctl vm.swappiness=10", "privilege"]
+    ],
+    "words": {"*=*": {"class": "privilege", "reason": "changes a kernel setting"}}
+  },
+  "timedatectl": {
+    "class": "read-only",
+    "reason": "shows the clock",
+    "sub": {
+      "set-time": {"class": "privilege", "reason": "changes the system clock"},
+      "set-timezone": {"class": "privilege", "reason": "changes the time zone"},
+      "set-ntp": {"class": "privilege", "reason": "changes time synchronisation"},
+      "set-local-rtc": {"class": "privilege", "reason": "changes the hardware clock"}
+    },
+    "examples": [["timedatectl", "read-only"], ["timedatectl set-timezone UTC", "privilege"]]
+  },
+  "hostnamectl": {
+    "class": "read-only",
+    "reason": "shows the host name",
+    "sub": {
+      "set-hostname": {"class": "privilege", "reason": "changes the host name"},
+      "hostname": {"class": "privilege", "reason": "changes the host name", "noArgs": "read-only"},
+      "set-icon-name": "privilege",
+      "set-chassis": "privilege",
+      "set-deployment": "privilege",
+      "set-location": "privilege"
+    },
+    "examples": [["hostnamectl", "read-only"], ["hostnamectl set-hostname box", "privilege"]]
+  },
+  "loginctl": {
+    "class": "read-only",
+    "reason": "shows login sessions",
+    "options": {"-H": "host", "--host": "host"},
+    "sub": {
+      "terminate-session": {"class": "destructive", "reason": "ends a session"},
+      "terminate-user": {"class": "destructive", "reason": "logs a user out"},
+      "kill-session": {"class": "destructive", "reason": "ends a session"},
+      "kill-user": {"class": "destructive", "reason": "ends a user's processes"},
+      "enable-linger": {"class": "privilege", "reason": "keeps a user's services running"},
+      "disable-linger": {"class": "privilege", "reason": "changes a user's services"},
+      "lock-session": "write-local",
+      "lock-sessions": "write-local"
+    },
+    "examples": [
+      ["loginctl list-sessions", "read-only"],
+      ["loginctl terminate-user bob", "destructive"],
+      ["loginctl -H srv1 list-users", "egress"]
+    ]
+  },
+  "trivy": {
+    "class": "egress",
+    "reason": "scans for vulnerabilities (downloads its database)",
+    "flags": {"--offline-scan": "read-only", "--skip-db-update": "read-only"},
+    "options": {"-o": "writes", "--output": "writes"},
+    "examples": [["trivy fs .", "egress"], ["trivy fs --skip-db-update .", "read-only"]]
+  }
+}

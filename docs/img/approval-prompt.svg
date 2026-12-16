@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 610" width="1200" height="610" role="img" aria-labelledby="t d">
+  <title id="t">The approval a host can offer for a shell command</title>
+  <desc id="d">An approval prompt for the command git push origin main with the reason it asks and eight answers: allow, allow this exact call, always allow it, allow git push for the conversation, always allow git push, allow network commands, always allow network commands, and deny.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#EEF2F7" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="85%" cy="0%" r="70%">
+      <stop offset="0" stop-color="#0068B5" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0068B5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    text { font-family: "Intel Clear", "Intel One Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    .eyebrow { fill: #0068B5; font-size: 15px; font-weight: 600; letter-spacing: 0.16em; }
+    .mono { font-family: Consolas, "SF Mono", Menlo, monospace; }
+    .grey { fill: #5B6B82; font-size: 14px; }
+    .note { fill: #1B2A41; font-size: 16px; }
+    .noteTitle { fill: #0068B5; font-size: 16px; font-weight: 700; }
+    .link { stroke: #0068B5; stroke-width: 1.5; fill: none; opacity: 0.7; }
+  </style>
+  <rect width="1200" height="610" rx="22" fill="#FFFFFF" stroke="#D5DBE3" stroke-width="1.5"/>
+
+  <rect x="48" y="30" width="56" height="5" fill="#0068B5"/>
+  <text class="eyebrow" x="48" y="58">THE APPROVAL A HOST CAN OFFER</text>
+
+  <!-- the prompt -->
+  <rect x="48" y="84" width="620" height="488" rx="16" fill="#F3F6FB" stroke="#C9D3E0" stroke-width="1.5"/>
+  <text class="grey" x="72" y="120">exec wants to run</text>
+  <rect x="64" y="132" width="588" height="46" rx="8" fill="#00285A"/>
+  <text class="mono" x="84" y="162" fill="#FFFFFF" font-size="21">git push origin main</text>
+  <text x="72" y="204" fill="#B26A00" font-size="16" font-weight="600">egress</text>
+  <text x="130" y="204" fill="#1B2A41" font-size="16">git push: sends commits to a remote</text>
+  <path d="M64 222H652" stroke="#C9D3E0" stroke-width="1"/>
+  <rect x="64" y="235" width="588" height="34" rx="8" fill="#0068B5"/>
+  <text x="84" y="258" fill="#FFFFFF" font-size="17" font-weight="700">Allow</text>
+  <text x="84" y="296" fill="#1B2A41" font-size="17">Allow this exact call in this conversation</text>
+  <text x="84" y="334" fill="#1B2A41" font-size="17">Always allow this exact command</text>
+  <text x="84" y="372" fill="#1B2A41" font-size="17">Allow git push … in this conversation</text>
+  <text x="84" y="410" fill="#1B2A41" font-size="17">Always allow git push …</text>
+  <text x="84" y="448" fill="#1B2A41" font-size="17">Allow network commands in this conversation</text>
+  <text x="84" y="486" fill="#1B2A41" font-size="17">Always allow network commands</text>
+  <text x="84" y="524" fill="#B26A00" font-size="17">Deny</text>
+
+  <!-- notes -->
+  <path class="link" d="M668 200H706"/><circle cx="668" cy="200" r="4" fill="#0068B5"/>
+  <text class="noteTitle" x="720" y="196">The reason is spelled out</text>
+  <text class="note" x="720" y="220">One line for each part of the command</text>
+  <text class="note" x="720" y="242">that raised its class.</text>
+
+  <path class="link" d="M668 366H706"/><circle cx="668" cy="366" r="4" fill="#0068B5"/>
+  <text class="noteTitle" x="720" y="362">Broader answers have a cap</text>
+  <text class="note" x="720" y="386">Allowing <tspan class="mono">git push …</tspan> up to egress never</text>
+  <text class="note" x="720" y="408">covers <tspan class="mono">git push --force</tspan>.</text>
+
+  <path class="link" d="M668 480H706"/><circle cx="668" cy="480" r="4" fill="#0068B5"/>
+  <text class="noteTitle" x="720" y="476">"Always" is the host's to keep</text>
+  <text class="note" x="720" y="500">The answer carries a policy fragment. The host</text>
+  <text class="note" x="720" y="522">chooses where to save it. A refusal sticks.</text>
+
+  <text class="grey" x="48" y="596">A command that deletes or runs code the line does not show gets three answers: Allow, Allow this exact call, Deny.</text>
+</svg>

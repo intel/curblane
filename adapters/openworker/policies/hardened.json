@@ -1,0 +1,9 @@
+{
+  "failMode": "closed",
+  "checks": {
+    "provenance": { "action": "block" },
+    "pii": {
+      "entities": { "onUnavailable": "block", "chunkChars": 4000 }
+    }
+  }
+}

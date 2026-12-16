@@ -1,0 +1,53 @@
+# Copyright (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+#
+# C++ formatting configuration for curblane (compatible with LLVM 18 through 22).
+# Checked on changed lines only (scripts/check-clang-format.py), so existing
+# files are not reformatted wholesale.
+---
+Language: Cpp
+BasedOnStyle: Google
+Standard: c++20
+
+IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+AccessModifierOffset: -4
+ConstructorInitializerIndentWidth: 4
+MaxEmptyLinesToKeep: 2
+
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortLambdasOnASingleLine: Empty
+BreakConstructorInitializers: BeforeComma
+
+DerivePointerAlignment: false
+PointerAlignment: Left
+NamespaceIndentation: None
+FixNamespaceComments: true
+ShortNamespaceLines: 1
+
+BinPackArguments: true
+BinPackParameters: true
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: true
+AlignAfterOpenBracket: Align
+AlignOperands: DontAlign
+AlignTrailingComments:
+  Kind: Leave
+SpacesBeforeTrailingComments: 2
+ReflowComments: false
+SortUsingDeclarations: Never
+
+# Preserve intentional include blocks (e.g. CRT-before-httplib in
+# src/common/httplib_include.h, winsock2 before windows.h) while keeping
+# entries within each block sorted.
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve
+...

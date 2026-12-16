@@ -1,0 +1,14 @@
+{
+  "screenUserInput": true,
+  "checks": {
+    "pii": {
+      "on": true,
+      "at": ["inbound", "outbound"],
+      "inboundAction": "block",
+      "outboundAction": "modify",
+      "gate": true,
+      "types": ["+all"],
+      "scanSecrets": true
+    }
+  }
+}

@@ -1,0 +1,10 @@
+
+# fixtures compared byte for byte by the C++ and Python tests: never convert their line endings
+tests/memory_store_v1.json -text
+tests/standin_vectors.json -text
+tests/contextual_vectors.json -text
+tests/fuzz/corpus/** -text
+
+# Shell scripts and git hooks must always check out with LF endings.
+*.sh text eol=lf
+scripts/hooks/* text eol=lf
