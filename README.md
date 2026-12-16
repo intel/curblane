@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/img/curblane-logo.svg" alt="Curblane" height="72"></h1>
+# Curblane
 
 **A safety layer for agent harnesses, the loop that reads untrusted content, calls tools and runs commands: one small C++ library, one tiny HTTP server, zero cloud.**
 *Prompt-injection screening, PII handling with reversible stand-ins, gating of what an agent does (tool calls, shell
