@@ -1,0 +1,153 @@
+name: ci-test-windows
+
+on:
+  push:
+    branches: [main, 'release/*']
+  pull_request:
+    types: [opened, synchronize, reopened]
+  schedule:
+    # Nightly full 15-variant matrix on Windows (02:00 UTC).
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: 'Run all 15 single-module variants (instead of the 4 PR variants)'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  SelectMatrix:
+    name: Select Windows test variants
+    runs-on: ubuntu-latest
+    outputs:
+      variants: ${{ steps.select.outputs.variants }}
+    steps:
+      - name: Select variants
+        id: select
+        shell: bash
+        env:
+          FULL_MATRIX: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full_matrix) }}
+        run: |
+          if [ "$FULL_MATRIX" = "true" ]; then
+            echo 'variants=["all","all-Debug","no-PII","none","CONTENT_LIMITS","PROMPT_INJECTION","TOOL_SCHEMA","OUTPUT_INJECTION","SEMANTIC","ALIGNMENT","PII","SECRETS","SHELL_CLASSIFIER","JUDGE","ACTION_CHECKS"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'variants=["all","all-Debug","no-PII","none"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  RunTest:
+    needs: SelectMatrix
+    name: Windows module tests (${{ matrix.variant }})
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.SelectMatrix.outputs.variants) }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Sanity check
+        run: Get-ChildItem -Force
+
+      - name: Verify Visual C++ build tools
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) {
+            throw 'Visual Studio with C++ build tools must be available on this runner.'
+          }
+          $installation = & $vswhere -latest -products '*' `
+            -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+            -property installationPath
+          if (-not $installation) {
+            throw 'Visual C++ build tools are required.'
+          }
+          Write-Output $installation
+
+      - name: Verify CMake
+        run: |
+          if (-not (Get-Command cmake -CommandType Application -ErrorAction SilentlyContinue)) {
+            throw 'CMake must be installed and available on PATH on this runner.'
+          }
+          cmake --version
+
+      - name: Build and test ${{ matrix.variant }}
+        env:
+          # Compile translation units in parallel within each MSVC project (MSBuild's
+          # --parallel only parallelises across projects). Applies to nested builds too.
+          CL: /MP
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          $modules = @('CONTENT_LIMITS', 'PROMPT_INJECTION', 'TOOL_SCHEMA', 'OUTPUT_INJECTION',
+                       'SEMANTIC', 'ALIGNMENT', 'PII', 'SECRETS', 'SHELL_CLASSIFIER', 'JUDGE', 'ACTION_CHECKS')
+          $variant = $env:VARIANT
+          $isDebug = $variant -eq 'all-Debug'
+          $config = if ($isDebug) { 'Debug' } else { 'Release' }
+          $full = $variant -eq 'all' -or $isDebug
+          $buildDir = Join-Path 'build' $variant
+          $releaseTestJobs = [Math]::Min(8, [Math]::Max(4, [Environment]::ProcessorCount))
+          $stage = 'Configure'
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          $failureMessage = $null
+          try {
+            $adapters = if ($full) { 'ON' } else { 'OFF' }
+            $cmakeArgs = @('-S', '.', '-B', $buildDir, '-A', 'x64',
+                           '-DCURBLANE_SPECTRE_MITIGATIONS=OFF', "-DCURBLANE_BUILD_ADAPTER_TESTS=$adapters")
+            foreach ($module in $modules) {
+              $enabled = $full -or $variant -eq $module -or
+                         ($variant -eq 'no-PII' -and $module -ne 'PII')
+              $value = if ($enabled) { 'ON' } else { 'OFF' }
+              $cmakeArgs += "-DCURBLANE_WITH_${module}=$value"
+            }
+            cmake @cmakeArgs
+            if ($LASTEXITCODE -ne 0) { throw "Configure failed with exit code $LASTEXITCODE." }
+
+            $stage = 'Build'
+            cmake --build $buildDir --config $config --parallel -- /nr:false
+            if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
+
+            $stage = 'Test'
+            # Keep Debug test parallelism at 4 so wall-clock scanner tests are not starved.
+            $ctestJobs = if ($isDebug) { 4 } else { $releaseTestJobs }
+            $ctestArgs = @('--test-dir', $buildDir, '-C', $config, '--output-on-failure', '--parallel', $ctestJobs)
+            # fetch-conformance-selftest is pure Python (~2.5 min) and already runs in `all` (Release).
+            if ($isDebug) {
+              $ctestArgs += @('-E', '^fetch-conformance-selftest$')
+            }
+            ctest @ctestArgs
+            if ($LASTEXITCODE -ne 0) { throw "Test failed with exit code $LASTEXITCODE." }
+          } catch {
+            $failureMessage = $_.Exception.Message
+            Write-Output "::error::${variant}: $failureMessage"
+          } finally {
+            $sw.Stop()
+            if (-not $full -and (Test-Path $buildDir)) {
+              Remove-Item -LiteralPath $buildDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            $result = if ($failureMessage) { "Failed ($stage)" } else { 'Passed' }
+            $summary = @(
+              '## Windows Module Tests',
+              '',
+              '| Module | Result | Duration |',
+              '| --- | --- | --- |',
+              "| $variant | $result | $([int]$sw.Elapsed.TotalSeconds)s |"
+            )
+            $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          }
+          if ($failureMessage) {
+            throw "Module tests failed ($variant, $stage): $failureMessage"
+          }
