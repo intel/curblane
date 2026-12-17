@@ -1,0 +1,85 @@
+name: ci-test-linux
+
+on:
+  push:
+    branches: [main, next, 'release/*']
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  RunTest:
+    name: ${{ matrix.modules }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        modules: [all, all-Debug, no-PII, none, CONTENT_LIMITS, PROMPT_INJECTION, TOOL_SCHEMA, OUTPUT_INJECTION, SEMANTIC, ALIGNMENT,
+                  PII, SECRETS, SHELL_CLASSIFIER, JUDGE, ACTION_CHECKS]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Sanity check
+        run: ls -al
+
+      - name: Install build toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential curl
+          make --version
+          c++ --version
+
+      - name: Install CMake
+        # A pinned version and its published SHA-256 (cmake-3.31.6-SHA-256.txt on the release page). The step used to ask
+        # the GitHub API for the latest release and run its installer with sudo, with no version and no checksum.
+        env:
+          CMAKE_VERSION: "3.31.6"
+          CMAKE_SHA256: "518c76bd18cc4ca5faab891db69b1289dc1bf134f394f0983a19576711b95210"
+        run: |
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.sh" -o install-cmake.sh
+          echo "${CMAKE_SHA256}  install-cmake.sh" | sha256sum -c -
+          chmod +x install-cmake.sh
+          sudo ./install-cmake.sh --prefix=/usr/local --skip-license
+          rm install-cmake.sh
+
+      - name: Verify CMake
+        run: cmake --version
+
+      - name: Configure ${{ matrix.modules }}
+        shell: bash
+        env:
+          ONLY: ${{ matrix.modules }}
+        run: |
+          # all-Debug is the full build in Debug (AGENTS.md asks for both configurations). The adapter tests, which
+          # include the one that starts the real curblane-server binary, run in the two full builds; they register only
+          # when python3 (and node, for the JS ones) is found.
+          type=Release
+          adapters=OFF
+          if [ "$ONLY" = all-Debug ]; then type=Debug; ONLY=all; fi
+          if [ "$ONLY" = all ]; then adapters=ON; fi
+          echo "BUILD_TYPE=$type" >> "$GITHUB_ENV"
+          args=()
+          for m in CONTENT_LIMITS PROMPT_INJECTION TOOL_SCHEMA OUTPUT_INJECTION SEMANTIC ALIGNMENT PII SECRETS \
+                   SHELL_CLASSIFIER JUDGE ACTION_CHECKS; do
+            if [ "$ONLY" = all ] || [ "$ONLY" = "$m" ] || { [ "$ONLY" = no-PII ] && [ "$m" != PII ]; }; then v=ON; else v=OFF; fi
+            args+=("-DCURBLANE_WITH_$m=$v")
+          done
+          cmake -S . -B build -DCMAKE_BUILD_TYPE="$type" -DCURBLANE_BUILD_ADAPTER_TESTS="$adapters" "${args[@]}"
+
+      - name: Build
+        run: cmake --build build --config "$BUILD_TYPE" --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C "$BUILD_TYPE" --output-on-failure --parallel 4
