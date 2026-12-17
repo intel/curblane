@@ -117,7 +117,9 @@ def get_once(url, addrs, deadline, max_bytes, cookie=None):
     decoded_cap = 1 << 40 if policy.BREAK & {"decompress-cap", "body-cap"} else max_bytes
     sock = connect(addrs, deadline)
     if url.scheme == "https":
-        sock = ssl.create_default_context().wrap_socket(sock, server_hostname=url.host)
+        ctx = ssl.create_default_context()
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        sock = ctx.wrap_socket(sock, server_hostname=url.host)
         deadline.sock = sock
     conn = http.client.HTTPConnection(url.host, url.port)
     conn.sock = sock
