@@ -236,11 +236,14 @@ def host_allowed_by_scope(host, domains):
 
 # Characters a reader cannot see but a model reads: tag characters, bidi controls, zero-width space and joiners
 # that hide text, the word joiner family, the byte order mark. U+200C and U+200D are kept: some scripts need them.
-_INVISIBLE = re.compile("[\U000E0000-\U000E007F\u202A-\u202E\u2066-\u2069\u200B\u2060-\u2064\uFEFF\u00AD"
-                        "\uFE00-\uFE0F\U000E0100-\U000E01EF]")
+# Code point ranges, removed with str.translate: a regex class with characters above U+FFFF is read wrong by some
+# tools.
+_INVISIBLE = ((0xE0000, 0xE007F), (0x202A, 0x202E), (0x2066, 0x2069), (0x200B, 0x200B), (0x2060, 0x2064),
+              (0xFEFF, 0xFEFF), (0x00AD, 0x00AD), (0xFE00, 0xFE0F), (0xE0100, 0xE01EF))
+_DROP_INVISIBLE = {n: None for lo, hi in _INVISIBLE for n in range(lo, hi + 1)}
 
 
 def strip_invisible(text):
     # type: (str) -> str
-    text = _INVISIBLE.sub("", text)
+    text = text.translate(_DROP_INVISIBLE)
     return "".join(c for c in text if c in "\n\t" or unicodedata.category(c) != "Cc")

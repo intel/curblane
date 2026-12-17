@@ -149,7 +149,8 @@ class FrontHandler(BaseHTTPRequestHandler):
         if length:
             self.send_header("Content-Length", str(len(body)))
         for k, v in (extra or {}).items():
-            self.send_header(k, v)
+            # Values can come from the query string (/redir?to=...): a CR or LF would start a header of its own.
+            self.send_header(k, v.replace("\r", "%0D").replace("\n", "%0A"))
         self.end_headers()
         _writes(self, body)
 
