@@ -1,0 +1,94 @@
+# Copyright (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+name: ci-quality
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  quality:
+    name: Code quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Repository hygiene and Python syntax
+        run: python3 scripts/check-repo-hygiene.py
+
+      - name: Commit message line length (advisory)
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/check-commit-msg.py --range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" --advisory
+
+      - name: Detect changed C/C++ files
+        id: changed
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
+              | grep -Eq '\.(c|cc|cpp|cxx|h|hh|hpp|hxx)$'; then
+            echo "cpp=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "cpp=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install clang-format, clang-tidy, ninja, and build tools
+        if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential ninja-build curl clang-format clang-tidy
+
+      - name: Install CMake
+        if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        env:
+          CMAKE_VERSION: "3.31.6"
+          CMAKE_SHA256: "518c76bd18cc4ca5faab891db69b1289dc1bf134f394f0983a19576711b95210"
+        run: |
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.sh" -o install-cmake.sh
+          echo "${CMAKE_SHA256}  install-cmake.sh" | sha256sum -c -
+          chmod +x install-cmake.sh
+          sudo ./install-cmake.sh --prefix=/usr/local --skip-license
+          rm install-cmake.sh
+
+      - name: Changed-line clang-format check
+        if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        run: |
+          python3 scripts/check-clang-format.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --strict
+
+      - name: Generate compile_commands.json for clang-tidy
+        if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        run: |
+          cmake -S . -B build-analysis -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DCURBLANE_BUILD_SERVER=ON \
+            -DCURBLANE_BUILD_CORE_TESTS=ON \
+            -DCURBLANE_BUILD_SERVER_TESTS=ON \
+            -DCURBLANE_BUILD_ADAPTER_TESTS=OFF
+          # Build generated sources (e.g. program_files.cpp) so clang-tidy sees all headers.
+          cmake --build build-analysis --target curblane --parallel
+
+      - name: Changed-line clang-tidy check
+        if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        run: |
+          python3 scripts/check-clang-tidy.py \
+            --build-dir build-analysis \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --strict
