@@ -1,0 +1,5 @@
+name: curblane CodeQL config
+
+# Vendored upstream code (cpp-httplib, nlohmann/json). Findings there belong upstream.
+paths-ignore:
+  - third_party
