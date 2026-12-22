@@ -5,6 +5,9 @@ on:
     branches: [main, next, 'release/*']
   pull_request:
     types: [opened, synchronize, reopened]
+  schedule:
+    # Nightly full 15-variant matrix on Linux (02:00 UTC).
+    - cron: '0 2 * * *'
   workflow_dispatch:
 
 concurrency:

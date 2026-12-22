@@ -2,7 +2,7 @@ name: ci-test-windows
 
 on:
   push:
-    branches: [main, 'release/*']
+    branches: [main, next, 'release/*']
   pull_request:
     types: [opened, synchronize, reopened]
   schedule:
