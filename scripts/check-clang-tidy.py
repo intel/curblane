@@ -16,9 +16,10 @@ import json
 import os
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
+
+import llvm_tools
 
 TU_EXTS = {".c", ".cc", ".cpp", ".cxx"}
 HDR_EXTS = {".h", ".hh", ".hpp", ".hxx"}
@@ -31,32 +32,16 @@ EXCLUDED_EXACT = {
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 DIAG_RE = re.compile(r"^(?P<file>(?:[A-Za-z]:)?[^:\n]+):(?P<line>\d+):(?P<col>\d+):\s+(?P<sev>warning|error|note):")
+EXCEPTION_ESCAPE_RE = re.compile(r"\[(?:[^\[\]]*,)?\s*bugprone-exception-escape(?:\s*,[^\[\]]*)?\]\s*$")
+RAW_PREFIX_RE = re.compile(r"(?<![A-Za-z0-9_])(?:u8|[uUL])?R$")
+RAW_OPEN_RE = re.compile(r'"([^()\\\s]{0,16})\(')
 
 
-def find_clang_tidy() -> str | None:
-    env_dir = os.environ.get("CURBLANE_LLVM_BIN_DIR")
-    exe_suffix = ".exe" if os.name == "nt" else ""
-    if env_dir:
-        p = pathlib.Path(env_dir) / f"clang-tidy{exe_suffix}"
-        if p.is_file():
-            return str(p)
-    found = shutil.which("clang-tidy") or shutil.which("clang-tidy-18")
-    if found:
-        return found
-    if os.name == "nt":
-        vswhere = pathlib.Path(os.environ.get("ProgramFiles(x86)", "")) / (
-            "Microsoft Visual Studio/Installer/vswhere.exe"
-        )
-        if vswhere.is_file():
-            r = subprocess.run(
-                [str(vswhere), "-all", "-sort", "-products", "*", "-find", r"VC\Tools\Llvm\x64\bin\clang-tidy.exe"],
-                capture_output=True,
-                text=True,
-            )
-            for line in r.stdout.splitlines():
-                if pathlib.Path(line.strip()).is_file():
-                    return line.strip()
-    return None
+def warn(msg: str) -> None:
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(f"::warning::clang-tidy: {msg}")
+    else:
+        print(f"[WARN] {msg}", file=sys.stderr)
 
 
 def norm_rel(repo: pathlib.Path, path_str: str) -> str:
@@ -68,9 +53,12 @@ def norm_rel(repo: pathlib.Path, path_str: str) -> str:
     return rel.lower() if os.name == "nt" else rel
 
 
-def collect_changed_lines(repo: pathlib.Path, staged: bool, base: str, head: str) -> dict[str, set[int]]:
-    """Return mapping of repo-relative path -> set of 1-based added/modified line numbers,
-    ignoring blocks git detects as moved."""
+def collect_changed_lines(
+    repo: pathlib.Path, staged: bool, base: str, head: str
+) -> tuple[dict[str, set[int]], dict[str, set[int]]]:
+    """Return (changed, removed_after). changed maps a repo-relative path to its 1-based added/modified
+    line numbers, ignoring blocks git detects as moved. removed_after maps it to the lines after which a
+    hunk only removed lines."""
     cmd = [
         "git",
         "-c",
@@ -90,6 +78,7 @@ def collect_changed_lines(repo: pathlib.Path, staged: bool, base: str, head: str
 
     raw = subprocess.check_output(cmd, cwd=repo, text=True, errors="replace")
     changed: dict[str, set[int]] = {}
+    removed_after: dict[str, set[int]] = {}
     cur_file: str | None = None
     cur_line = 0
 
@@ -111,6 +100,9 @@ def collect_changed_lines(repo: pathlib.Path, staged: bool, base: str, head: str
         m = HUNK_RE.match(plain)
         if m:
             cur_line = int(m.group(1))
+            changed.setdefault(cur_file, set())
+            if m.group(2) == "0":
+                removed_after.setdefault(cur_file, set()).add(cur_line)
             continue
         if plain.startswith("+") and not plain.startswith("+++"):
             # git colors moved-new lines in cyan/yellow (36/96/33/93) vs normal green (32/92).
@@ -121,7 +113,7 @@ def collect_changed_lines(repo: pathlib.Path, staged: bool, base: str, head: str
         elif not plain.startswith("-"):
             cur_line += 1
 
-    return changed
+    return changed, removed_after
 
 
 def load_compile_db(repo: pathlib.Path, db_path: pathlib.Path) -> dict[str, str]:
@@ -155,7 +147,90 @@ def find_header_consumers(repo: pathlib.Path, header_rel: str, db_tus: dict[str,
     return matched
 
 
-def filter_diagnostics(repo: pathlib.Path, output: str, changed_lines: dict[str, set[int]]) -> list[str]:
+def function_body_changed(
+    repo: pathlib.Path, rel: str, decl_line: int, decl_col: int, changed: set[int], removed_after: set[int]
+) -> bool:
+    """bugprone-exception-escape is reported on the line that declares the function, also when the throwing
+    call was added (or its try/catch removed) inside the body. True when the body starting at decl_line
+    holds a changed line."""
+    if not changed and not removed_after:
+        return False
+    try:
+        lines = (repo / rel).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return False
+
+    open_parens: list[int] = []  # for each open brace, the parenthesis depth around it
+    paren = 0
+    in_block_comment = False
+    raw_end = ""  # `)delim"` of the raw string literal that is open; it can span lines
+    end_line = 0
+    for ln in range(decl_line, len(lines) + 1):
+        text = lines[ln - 1]
+        quote = ""
+        # Start at the name: in `Call([]() noexcept {` the `(` before the lambda is not part of it.
+        i = decl_col - 1 if ln == decl_line else 0
+        while i < len(text) and not end_line:
+            if raw_end:
+                close = text.find(raw_end, i)
+                if close < 0:
+                    break
+                i = close + len(raw_end)
+                raw_end = ""
+                continue
+            ch = text[i]
+            nxt = text[i + 1] if i + 1 < len(text) else ""
+            raw_open = RAW_OPEN_RE.match(text, i) if ch == '"' and RAW_PREFIX_RE.search(text, 0, i) else None
+            if in_block_comment:
+                if ch == "*" and nxt == "/":
+                    in_block_comment = False
+                    i += 1
+            elif quote:
+                if ch == "\\":
+                    i += 1
+                elif ch == quote:
+                    quote = ""
+            elif ch == "/" and nxt == "/":
+                break
+            elif ch == "/" and nxt == "*":
+                in_block_comment = True
+                i += 1
+            elif raw_open:
+                raw_end = f'){raw_open.group(1)}"'
+                i = raw_open.end() - 1
+            elif ch in "\"'":
+                quote = ch
+            elif ch == "(":
+                paren += 1
+            elif ch == ")":
+                paren = max(paren - 1, 0)
+            elif ch == ";" and not open_parens:
+                return False  # a declaration without a body
+            elif ch == "{":
+                open_parens.append(paren)
+                paren = 0
+            elif ch == "}" and open_parens:
+                paren = open_parens.pop()
+                # Inside parentheses, `n(int{0})` or `f(S s = S{})`, a brace is not the body.
+                if not open_parens and not paren:
+                    # `: a_{1}, b_{2} {`, `: B{x}... {`, `} catch` of a function-try-block: the body is still to come.
+                    # .clang-format breaks initializer lists before the comma, so look at the next line too.
+                    rest = text[i + 1 :].strip()
+                    if not rest or rest.startswith("//"):
+                        rest = next((s.strip() for s in lines[ln:] if s.strip()), "")
+                    if not re.match(r",|\{|\.\.\.|catch\b", rest):
+                        end_line = ln
+            i += 1
+        if end_line:
+            break
+    if not end_line:
+        return False
+    return any(decl_line <= n <= end_line for n in changed) or any(decl_line <= n < end_line for n in removed_after)
+
+
+def filter_diagnostics(
+    repo: pathlib.Path, output: str, changed_lines: dict[str, set[int]], removed_after: dict[str, set[int]]
+) -> list[str]:
     kept: list[str] = []
     keeping = False
     for line in output.splitlines():
@@ -169,6 +244,10 @@ def filter_diagnostics(repo: pathlib.Path, output: str, changed_lines: dict[str,
             rel = norm_rel(repo, m.group("file"))
             lineno = int(m.group("line"))
             keeping = lineno in changed_lines.get(rel, set())
+            if not keeping and rel in changed_lines and EXCEPTION_ESCAPE_RE.search(line):
+                keeping = function_body_changed(
+                    repo, rel, lineno, int(m.group("col")), changed_lines[rel], removed_after.get(rel, set())
+                )
             if keeping:
                 kept.append(line)
         elif keeping and not re.match(r"^(\d+ (?:warnings?|errors?) generated|Suppressed|Use -header-filter)", line):
@@ -186,21 +265,24 @@ def main() -> int:
     args = parser.parse_args()
 
     repo = pathlib.Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
-    changed_lines = collect_changed_lines(repo, args.staged, args.base, args.head)
+    changed_lines, removed_after = collect_changed_lines(repo, args.staged, args.base, args.head)
     cpp_changed = {
         k: v
         for k, v in changed_lines.items()
-        if v and pathlib.Path(k).suffix.lower() in (TU_EXTS | HDR_EXTS)
+        if (v or removed_after.get(k)) and pathlib.Path(k).suffix.lower() in (TU_EXTS | HDR_EXTS)
     }
     if not cpp_changed:
         print("clang-tidy: no changed C/C++ lines.")
         return 0
 
-    tidy_bin = find_clang_tidy()
-    if not tidy_bin:
+    tools = llvm_tools.find_llvm(require_tidy=True)
+    if not tools:
         msg = "clang-tidy not found (set CURBLANE_LLVM_BIN_DIR or install clang-tidy)."
         print(f"[{'FAIL' if args.strict else 'WARN'}] {msg}", file=sys.stderr)
         return 1 if args.strict else 0
+    if not llvm_tools.pinned_or_warn(tools, args.strict):
+        return 1
+    tidy_bin = tools.clang_tidy
 
     db_path = args.build_dir / "compile_commands.json"
     if not db_path.is_file():
@@ -211,17 +293,25 @@ def main() -> int:
     db_tus = load_compile_db(repo, db_path)
     tus_to_check: list[str] = []
     seen: set[str] = set()
+    not_analyzed: list[str] = []
     for rel in sorted(cpp_changed):
         ext = pathlib.Path(rel).suffix.lower()
         if ext in TU_EXTS:
-            if rel in db_tus and rel not in seen:
+            if rel not in db_tus:
+                not_analyzed.append(rel)
+            elif rel not in seen:
                 seen.add(rel)
                 tus_to_check.append(rel)
         elif ext in HDR_EXTS:
-            for consumer in find_header_consumers(repo, rel, db_tus):
+            consumers = find_header_consumers(repo, rel, db_tus)
+            if not consumers:
+                not_analyzed.append(rel)
+            for consumer in consumers:
                 if consumer not in seen:
                     seen.add(consumer)
                     tus_to_check.append(consumer)
+    if not_analyzed:
+        warn(f"not analyzed, no translation unit in {db_path} builds them: {', '.join(not_analyzed)}")
 
     if not tus_to_check:
         print("clang-tidy: no changed translation units found in compile_commands.json.")
@@ -243,7 +333,7 @@ def main() -> int:
             text=True,
         )
         combined = (res.stdout or "") + "\n" + (res.stderr or "")
-        findings = filter_diagnostics(repo, combined, cpp_changed)
+        findings = filter_diagnostics(repo, combined, cpp_changed, removed_after)
         if findings:
             failures += 1
             print(f"[FAIL] clang-tidy findings on changed lines ({rel}):", file=sys.stderr)

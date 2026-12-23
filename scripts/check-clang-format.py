@@ -12,11 +12,11 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import os
 import pathlib
-import shutil
 import subprocess
 import sys
+
+import llvm_tools
 
 CPP_EXTS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}
 EXCLUDED_PREFIXES = ("third_party/",)
@@ -24,62 +24,6 @@ EXCLUDED_EXACT = {
     "src/curblane/hidden_text_ranges.h",
     "tests/data/safe_regex_cases.inc",
 }
-
-
-def find_llvm_tools() -> tuple[str | None, str | None]:
-    """Return (clang_format_bin, git_clang_format_script)."""
-    candidates: list[pathlib.Path] = []
-    env_dir = os.environ.get("CURBLANE_LLVM_BIN_DIR")
-    if env_dir:
-        candidates.append(pathlib.Path(env_dir))
-
-    cf_on_path = shutil.which("clang-format") or shutil.which("clang-format-18")
-    if cf_on_path:
-        candidates.append(pathlib.Path(cf_on_path).resolve().parent)
-
-    if os.name == "nt":
-        vswhere = pathlib.Path(os.environ.get("ProgramFiles(x86)", "")) / (
-            "Microsoft Visual Studio/Installer/vswhere.exe"
-        )
-        if vswhere.is_file():
-            r = subprocess.run(
-                [str(vswhere), "-all", "-sort", "-products", "*", "-find", r"VC\Tools\Llvm\x64\bin\clang-format.exe"],
-                capture_output=True,
-                text=True,
-            )
-            for line in r.stdout.splitlines():
-                p = pathlib.Path(line.strip())
-                if p.is_file():
-                    candidates.append(p.parent)
-        candidates.append(pathlib.Path(r"C:\Program Files\LLVM\bin"))
-    else:
-        candidates.extend([pathlib.Path("/usr/bin"), pathlib.Path("/usr/local/bin")])
-
-    exe_suffix = ".exe" if os.name == "nt" else ""
-    cf_bin: str | None = None
-    gcf_path: str | None = None
-
-    for d in candidates:
-        if not d.is_dir():
-            continue
-        if not cf_bin:
-            for name in (f"clang-format{exe_suffix}", "clang-format-18"):
-                p = d / name
-                if p.is_file():
-                    cf_bin = str(p)
-                    break
-        if not gcf_path:
-            for name in ("git-clang-format", "git-clang-format-18"):
-                p = d / name
-                if p.is_file():
-                    gcf_path = str(p)
-                    break
-        if cf_bin and gcf_path:
-            break
-
-    if not gcf_path:
-        gcf_path = shutil.which("git-clang-format") or shutil.which("git-clang-format-18")
-    return cf_bin, gcf_path
 
 
 def changed_cpp_files(repo: pathlib.Path, staged: bool, base: str, head: str) -> list[str]:
@@ -120,14 +64,17 @@ def main() -> int:
         print("clang-format: no changed C/C++ files.")
         return 0
 
-    cf_bin, gcf_script = find_llvm_tools()
-    if not cf_bin or not gcf_script:
+    tools = llvm_tools.find_llvm()
+    if not tools or not tools.git_clang_format:
         msg = "clang-format / git-clang-format not found (set CURBLANE_LLVM_BIN_DIR or install clang-format)."
         if args.strict or args.fix:
             print(f"[FAIL] {msg}", file=sys.stderr)
             return 1
         print(f"[WARN] {msg} Skipping format check.", file=sys.stderr)
         return 0
+    if not llvm_tools.pinned_or_warn(tools, args.strict):
+        return 1
+    cf_bin, gcf_script = tools.clang_format, tools.git_clang_format
 
     if args.fix:
         base_ref = args.base or "HEAD"
