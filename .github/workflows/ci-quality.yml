@@ -20,6 +20,8 @@ jobs:
   quality:
     name: Code quality gate
     runs-on: ubuntu-latest
+    env:
+      LLVM_MAJOR: "22"  # also LLVM_MAJOR in scripts/llvm_tools.py
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -47,9 +49,23 @@ jobs:
 
       - name: Install clang-format, clang-tidy, ninja, and build tools
         if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        env:
+          LLVM_KEY_FINGERPRINT: "6084F3CF814B57C1CF12EFD515CF4D18AF4F7421"
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential ninja-build curl clang-format clang-tidy
+          sudo apt-get install -y --no-install-recommends build-essential ninja-build curl gnupg
+          # The distro clang-format is not LLVM_MAJOR; take it from apt.llvm.org, trusting only the pinned key.
+          export GNUPGHOME="$(mktemp -d)"
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o "${RUNNER_TEMP}/llvm-snapshot.gpg.key"
+          gpg --batch --import "${RUNNER_TEMP}/llvm-snapshot.gpg.key"
+          gpg --batch --export "${LLVM_KEY_FINGERPRINT}" > "${RUNNER_TEMP}/llvm-snapshot.gpg"
+          test -s "${RUNNER_TEMP}/llvm-snapshot.gpg"
+          sudo install -m 0644 "${RUNNER_TEMP}/llvm-snapshot.gpg" /usr/share/keyrings/llvm-snapshot.gpg
+          codename="$(. /etc/os-release && echo "${VERSION_CODENAME}")"
+          echo "deb [signed-by=/usr/share/keyrings/llvm-snapshot.gpg] https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-${LLVM_MAJOR} main" \
+            | sudo tee /etc/apt/sources.list.d/llvm.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "clang-format-${LLVM_MAJOR}" "clang-tidy-${LLVM_MAJOR}"
 
       - name: Install CMake
         if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
@@ -70,6 +86,10 @@ jobs:
             --base "${{ github.event.pull_request.base.sha }}" \
             --head "${{ github.event.pull_request.head.sha }}" \
             --strict
+
+      - name: Acceptance tests of the changed-line checks and git hooks
+        if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
+        run: python3 scripts/test-clang-format-hook.py --strict
 
       - name: Generate compile_commands.json for clang-tidy
         if: github.event_name == 'pull_request' && steps.changed.outputs.cpp == 'true'
