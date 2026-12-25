@@ -177,6 +177,77 @@ TEST(ShellClassify, WritesOutsideTheTreeOrIntoGitAreDestructive) {
     EXPECT_EQ(Cls("echo x > $OUT"), ShellClass::kUnknown);
 }
 
+TEST(ShellClassify, AWriteInsideGitIsSeenThroughCdAndCase) {
+    for (const char* line :
+         {"cd .git && echo x > config", "cd .git; printf x > hooks/pre-commit", "pushd .git && cp ../x config",
+          "cd sub/.git/hooks && cp ../../x post-merge", "cd sub && cd .git && touch x", "cd -P .git && tee config < x",
+          "bash -c 'cd .git && echo x > config'", "(cd .git && echo x > config)", "cd .GIT && echo x > config",
+          "echo x > .GIT/config", "cp x .Git/hooks/pre-commit", "D=.git; cd $D && echo x > config"})
+        EXPECT_EQ(Cls(line), ShellClass::kDestructive) << line;
+    for (const char* line :
+         {"cd .git && cd .. && echo x > notes.txt", "cd src && echo x > config", "cd .github && echo x > notes.txt",
+          "echo x > .gitignore", "bash -c 'cd .git'; echo x > notes.txt"})
+        EXPECT_EQ(Cls(line), ShellClass::kWriteLocal) << line;
+    EXPECT_EQ(Cls("cd .git && cat config && ls hooks"), ShellClass::kReadOnly);
+    EXPECT_EQ(Cls("echo x > config"), ShellClass::kWriteLocal) << "nothing stays from the line before";
+}
+
+TEST(ShellClassify, AWriteIsJudgedFromTheDirectoryTheLineChangedTo) {
+    for (const char* line : {"cd /etc && echo x > hosts",
+                             "cd ~ && echo x > .bashrc",
+                             "cd && echo x > .bashrc",
+                             "cd ~/.config && cp x y",
+                             "cd /home/me && echo x > .profile",
+                             "cd .. && echo x > notes.txt",
+                             "cd src/../.. && echo x > notes.txt",
+                             "pushd /usr/local && cp x bin/tool",
+                             "command cd /etc && echo x > hosts",
+                             "builtin cd .git && echo x > config",
+                             "cd src && cd /etc && cd - && cd - && echo x > hosts",
+                             "cd /etc && cd apt && echo x > sources.list",
+                             "cd 'C:\\Windows' && echo x > win.ini",
+                             "cd /etc\necho x > hosts",
+                             "cd / && echo x > etc/hosts",
+                             "cd /work/../etc && echo x > hosts",
+                             "cd /home && echo x > me/.bashrc",
+                             "cd /home/me/repo/../.. && echo x > me/.bashrc",
+                             "cd /var/spool/cron && echo x > root",
+                             "cd /root && echo x > .bashrc",
+                             "cd \"$HOME\" && echo x > .bashrc"})
+        EXPECT_EQ(Cls(line), ShellClass::kDestructive) << line;
+    for (const char* line :
+         {"cd .vscode && echo x > tasks.json", "cd .claude && echo x > settings.json",
+          "cd .github && cd workflows && cp x ci.yml", "cd /work/repo/.vscode && echo x > tasks.json"})
+        EXPECT_EQ(Cls(line), ShellClass::kPrivilege) << line;
+    for (const char* line :
+         {"cd \"$DIR\" && echo x > config", "cd $(cat where) && cp a b", "cd src && cd \"$X\" && echo x > y"})
+        EXPECT_EQ(Cls(line), ShellClass::kUnknown) << line;
+    // what agents write all the time, and what goes back
+    for (const char* line :
+         {"cd src && echo x > y", "cd /work/repo && echo x > src/a.c", "cd ~/work/repo && cp a b",
+          "cd /home/me/repo && touch x", "cd src && cd .. && echo x > y", "cd /etc && cd - && echo x > y",
+          "pushd /etc; popd; echo x > y", "cd .git && ls && cd - && echo x > y", "pushd .git; ls; popd; echo x > y",
+          "cd /root/project && echo x > a", "cd /usr/src/app && echo x > a", "cd \"$PWD\" && echo x > a",
+          "cd $(pwd)/src && cp a b", "cd \"$(git rev-parse --show-toplevel)\" && echo x > a",
+          "cd \"$HOME/repo\" && echo x > a"})
+        EXPECT_EQ(Cls(line), ShellClass::kWriteLocal) << line;
+    EXPECT_EQ(Cls("cd /etc && cat hosts"), ShellClass::kReadOnly);
+    EXPECT_EQ(Cls("cd src && echo x > ../y"), ShellClass::kDestructive)
+        << "never lower than as written: the cd can fail";
+    EXPECT_EQ(Cls("echo x > hosts"), ShellClass::kWriteLocal) << "nothing stays from the line before";
+    const auto v = curblane::detail::ClassifyShell("cd sub/.git && echo x > config");
+    EXPECT_EQ(v.writes, (std::vector<std::string>{"config", "sub/.git/config"})) << "as written, and as seen";
+    // a delete outside the tree is not one a host can undo
+    EXPECT_TRUE(curblane::detail::ClassifyShell("cd /etc && rm hosts").removes.empty());
+    EXPECT_FALSE(curblane::detail::ClassifyShell("cd /work/repo && rm build/a.o").removes.empty());
+    EXPECT_TRUE(curblane::detail::ClassifyShell("cd \"$D\" && rm -rf x").removes.empty());
+    EXPECT_EQ(curblane::detail::ClassifyShell("cd src && rm a.o").removes,
+              (std::vector<std::string>{"a.o", "src/a.o"}));
+    std::string many;
+    for (int i = 0; i < 2000; ++i) many += "cd abcdefgh; ";
+    EXPECT_EQ(Cls(many + "echo x > y"), ShellClass::kUnknown) << "too deep to follow";
+}
+
 TEST(ShellClassify, UnknownIsNeverSafe) {
     EXPECT_EQ(Cls("frobnicate --all"), ShellClass::kUnknown);
     EXPECT_EQ(Cls("case $x in a) ls;; esac"), ShellClass::kUnknown);
@@ -783,6 +854,17 @@ const std::vector<WriteRoot>& Outputs() {
     return roots;
 }
 }  // namespace
+
+TEST(ShellClassify, WriteRootsAreSeenThroughCd) {
+    const auto cls = [](const std::string& line) {
+        return WithRoots(line, Outputs()).cls;
+    };
+    EXPECT_EQ(cls("cd /mnt/user-data/outputs && echo x > o.txt"), ShellClass::kWriteLocal);
+    EXPECT_EQ(cls("cd /mnt/user-data && echo x > o.txt"), ShellClass::kDestructive);
+    EXPECT_EQ(cls("cd /work/repo && echo x > o.txt"), ShellClass::kDestructive)
+        << "the host has said where the places are";
+    EXPECT_EQ(cls("cd /mnt/user-data/outputs && echo x > ../../../etc/x"), ShellClass::kDestructive);
+}
 
 TEST(ShellClassifyWriteRoots, AWriteUnderARootIsWriteLocalWhereItWasDestructive) {
     for (const char* line :

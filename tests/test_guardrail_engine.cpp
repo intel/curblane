@@ -1495,8 +1495,15 @@ TEST(GuardrailShellApproval, AnAgentChangingItsOwnConfigurationIsAsked) {
                                            {{"tool", "read_file"}, {"argField", "path"}, {"classifier", "path"},
                                             {"access", "read"}}}}});
     for (const char* cmd : {"echo '{}' > .claude/settings.json", "cp x .mcp.json", "tee .vscode/tasks.json < t",
-                            "echo 'export X=1' >> .envrc", "echo x > deploy/prod.yaml", "cp Makefile.new Makefile"})
+                            "echo 'export X=1' >> .envrc", "echo x > deploy/prod.yaml", "cp Makefile.new Makefile",
+                            "cd /work/repo && echo x > deploy/prod.yaml", "cd deploy && echo x > prod.yaml",
+                            "cd .claude && echo x > settings.json"})
         EXPECT_EQ(e.Check(Trusted(Bash(cmd))).action, Action::kEscalate) << cmd;
+    EXPECT_EQ(e.Check(Trusted(Bash("cd /work/repo && echo x > src/a.txt"))).action, Action::kPass);
+    std::string many = "cd /work/repo && touch";
+    for (int i = 0; i < 60; ++i) many += " f" + std::to_string(i);
+    EXPECT_EQ(e.Check(Trusted(Bash(many))).action, Action::kPass);
+    EXPECT_EQ(e.Check(Trusted(Bash(many + " deploy/prod.yaml"))).action, Action::kEscalate) << "the last of many";
     EXPECT_EQ(e.Check(Trusted(Bash("echo x > src/a.txt"))).action, Action::kPass);
 
     const auto File = [](const char* tool, const char* path) {
