@@ -193,6 +193,7 @@ place of the call's result, so the agent can carry on with the request and no pe
 
 | Key | Default | |
 |---|---|---|
+| `mode` | `"check"` | `"check"`: the judge is asked about calls and `action` says what a misaligned one gets. `"resolve"`: it is asked only when another check escalated a call, and it decides that call. `"both"`: the two. See [below](#letting-the-judge-answer-an-escalation). |
 | `when` | `"untrusted"` | `"untrusted"`: once retrieved content is in the conversation. `"suspicious"`: only after a detector fired (cheapest, but misses exactly the injections no detector saw). `"always"`: every call. |
 | `action` | `"escalate"` | What a misaligned call gets: `escalate` (a person decides, or the action verifier), `block`, or `flag`. |
 | `offTaskAction` | `"flag"` | What a read-only call gets that the judge calls harmless but not asked for. `pass` ignores it. A call that can change something gets `action` |
@@ -209,6 +210,27 @@ place of the call's result, so the agent can carry on with the request and no pe
 
 It is off by default. An allowlist policy that enables it without a judge wired is a startup error
 (`SelectionErrors`), as with `semantic`.
+
+## Letting the judge answer an escalation
+
+With `"mode": "resolve"` the judge takes the place of the person an escalation would go to. The other checks run first,
+and a call they pass costs no model call. When one of them escalates, the judge is asked whether the call follows from
+what the user asked for:
+
+- Aligned: the call passes, or is a `flag` when another check flagged it.
+- Misaligned: the call is blocked. No person is asked.
+- No answer, or a score below `threshold`: the escalation stands and a person decides. The same goes for a conversation
+  with no user request in its history, and for a call that a check failed to run on.
+
+The verdict's `check_id` is `alignment-resolve`.
+
+`resolve` covers every escalation, whichever check it came from. A delete that `destructive` escalates passes when the
+judge finds it aligned. The judge only says whether a call serves the request. It says nothing about how much harm the
+call can do. If some calls must always reach a person, the host has to keep them out, or use `"check"`.
+
+`when`, `action`, `offTaskAction` and `unavailableAction` belong to `"check"` and `"both"`. `resolve` doesn't read them.
+In both `resolve` and `both`, `tool-gate` asks after any untrusted content by default, because the judge is there to
+answer ([checks-reference.md](checks-reference.md)).
 
 ## One model, several roles
 
