@@ -866,7 +866,10 @@ Verdict GuardrailEngine::ResolveWithAlignment(const CheckContext& ctx, const std
     const std::string mode = Get(cfg, "mode", std::string("check"));
     if (!policy_.CheckIsOn("alignment") || (mode != "resolve" && mode != "both")) return std::move(composed);
     // the judge's own escalation is its answer already; nothing to put back to it
-    if (("," + composed.check_id + ",").find(",alignment,") != std::string::npos) return std::move(composed);
+    // (`check_id` is the first check that escalated, so look at all of them)
+    if (std::find(composed.escalated_by.begin(), composed.escalated_by.end(), "alignment") !=
+        composed.escalated_by.end())
+        return std::move(composed);
     // a check that could not run (it threw, or timed out) left this call unchecked, and the escalation says a person
     // decides: the judge was never shown what that check looks for, so it must not clear the call
     if (composed.failed) {

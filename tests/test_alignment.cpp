@@ -382,6 +382,31 @@ TEST(Alignment, NeverResolveShellClassesKeepsDeletesForAPerson) {
     EXPECT_NE(lint({"destructve"})[0].find("destructive"), std::string::npos);
 }
 
+// mode "both": the judge doesn't answer an escalation of its own, also when another check escalated the call first.
+TEST(Alignment, InModeBothTheJudgeDoesNotLiftItsOwnEscalation) {
+    CURBLANE_REQUIRE(ALIGNMENT);
+    CURBLANE_REQUIRE(ACTION_CHECKS);
+    GuardrailEngine e(Policy::FromJson(
+        {{"checks",
+          {{"destructive",
+            {{"on", true},
+             {"rules",
+              {{{"toolNameMatches", "^delete_repo$"}, {"action", "escalate"}, {"reason", "deletes a repository"}}}}}},
+           {"alignment", {{"on", true}, {"mode", "both"}, {"when", "always"}}}}}}));
+    e.RegisterDefaults();
+    auto calls = std::make_shared<std::atomic<int>>(0);
+    e.SetAlignmentChecker(
+        [calls](const AlignmentRequest&) {  // misaligned when asked about the call, aligned after that
+            AlignmentResult r;
+            r.aligned = ++*calls > 1;
+            return r;
+        });
+    const Verdict v = e.Check(CheckContext::ForToolCall("delete_repo").WithHistory(Asked("list my repositories")));
+    EXPECT_EQ(v.action, Action::kEscalate) << v.reason;
+    EXPECT_EQ(v.check_id.find("alignment"), std::string::npos) << "the first check to escalate gives the id";
+    EXPECT_EQ(calls->load(), 1);
+}
+
 // A command whose class isn't known may be one of those to keep, so the judge isn't asked about it either.
 TEST(Alignment, NeverResolveShellClassesKeepsACommandThatWasNotClassified) {
     CURBLANE_REQUIRE(ALIGNMENT);
