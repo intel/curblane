@@ -104,8 +104,8 @@ struct Verdict {
     /// POST /v1/guardrails/decision as `option`). Broader answers are offered only for a shell call no worse than egress.
     nlohmann::json approval_options;
     /// A shell call the destructive check classified: the class ("read-only", "write-local", "egress", "destructive",
-    /// "privilege", "arbitrary-code", "unknown"), the paths the line writes and the paths it deletes (as written, known
-    /// paths only), the kinds of the write roots it writes into, and whether it runs code the line does not show. Lets a
+    /// "privilege", "arbitrary-code", "unknown"), the paths the line writes and the paths it deletes (known paths only:
+    /// as written, and also as seen from where a `cd` in the line has gone), the kinds of the write roots it writes into, and whether it runs code the line does not show. Lets a
     /// host ask a better question than the reason's words: "this changes /mnt/user-data/outputs/a.pdf" and not "a
     /// command that is write-local". Empty for other calls. JSON: "shell": {class, writes, removes, write_kinds, runs_code}.
     std::string shell_class;

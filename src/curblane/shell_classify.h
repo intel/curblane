@@ -30,7 +30,8 @@ struct ShellVerdict {
     /// The class the line would have without the deletes in `removes`: what is left to decide when a host can undo
     /// those deletes. `rm x && curl ...` is destructive, and egress without the delete.
     ShellClass without_removals = ShellClass::kReadOnly;
-    /// The paths the line writes, as written, when they are known (no expansion). A host checks them against its own
+    /// The paths the line writes, when they are known (no expansion): as written, and also as seen from where a `cd` in
+    /// the line has gone. A host checks them against its own
     /// protected paths (`destructive.protectedPaths`).
     std::vector<std::string> writes;
     /// The kinds of the write roots (ShellSandbox::write_roots) the line writes into, each once, in the order met. A

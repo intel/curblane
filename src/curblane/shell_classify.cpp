@@ -55,6 +55,9 @@ void Raise(ShellVerdict& v, C c, const std::string& why) {
         v.reasons.push_back(why);
 }
 
+// The paths kept in `writes`: 64 files, each as written and as seen from where a `cd` has gone.
+constexpr std::size_t kMaxWrites = 128;
+
 void Merge(ShellVerdict& into, const ShellVerdict& from) {
     if (static_cast<int>(from.cls) > static_cast<int>(into.cls)) into.cls = from.cls;
     if (static_cast<int>(from.without_removals) > static_cast<int>(into.without_removals))
@@ -67,7 +70,8 @@ void Merge(ShellVerdict& into, const ShellVerdict& from) {
             into.write_kinds.push_back(k);
     into.removes.insert(into.removes.end(), from.removes.begin(), from.removes.end());
     for (const auto& w : from.writes)
-        if (std::find(into.writes.begin(), into.writes.end(), w) == into.writes.end() && into.writes.size() < 64)
+        if (std::find(into.writes.begin(), into.writes.end(), w) == into.writes.end() &&
+            into.writes.size() < kMaxWrites)
             into.writes.push_back(w);
     for (const auto& r : from.reasons)
         if (std::find(into.reasons.begin(), into.reasons.end(), r) == into.reasons.end()) into.reasons.push_back(r);
@@ -90,10 +94,99 @@ std::string Describe(C c) {
 
 bool IsFlag(const std::string& a) { return a.size() > 1 && a[0] == '-'; }
 
+// Where `cd`, `pushd` and `popd` have taken the line so far. The path is as the line wrote it: relative to where the line
+// started (empty: still there), or from a root or `~`. It only ever makes a path look more dangerous than it does as
+// written, because a `cd` can fail.
+struct ShellDir {
+    std::string path;
+    bool known = true;  // false after a `cd` whose target is only known when it runs
+};
+struct ShellDirs {
+    ShellDir now;
+    ShellDir before;  // for `cd -`
+    std::vector<ShellDir> stack;  // for `popd`
+};
+thread_local ShellDirs t_shell_dirs;
+
+bool Rooted(const std::string& p) {
+    return !p.empty() &&
+        (p[0] == '/' || p[0] == '\\' || p[0] == '~' ||
+         (p.size() > 1 && p[1] == ':' && std::isalpha(static_cast<unsigned char>(p[0]))));
+}
+
+std::string LowerSlashes(std::string p) {
+    for (char& c : p) c = c == '\\' ? '/' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    while (p.rfind("./", 0) == 0) p.erase(0, 2);
+    while (p.size() > 1 && p.back() == '/') p.pop_back();
+    return p;
+}
+
+// `.` and `..` taken out. A `..` above a relative start stays, one above a root is dropped.
+std::string WithoutDots(std::string all) {
+    std::replace(all.begin(), all.end(), '\\', '/');
+    const bool rooted = Rooted(all);
+    const std::size_t floor = rooted && all[0] != '/' ? 1 : 0;  // `~` or `C:`
+    std::vector<std::string> parts;
+    std::size_t i = 0;
+    while (i <= all.size()) {
+        const std::size_t j = std::min(all.find('/', i), all.size());
+        const std::string part = all.substr(i, j - i);
+        if (part == "..") {
+            if (parts.size() > floor && parts.back() != "..")
+                parts.pop_back();
+            else if (!rooted)
+                parts.push_back(part);
+        } else if (!part.empty() && part != ".") {
+            parts.push_back(part);
+        }
+        i = j + 1;
+    }
+    std::string out = all.empty() || all[0] != '/' ? "" : "/";
+    for (std::size_t k = 0; k < parts.size(); ++k) {
+        if (k > 0) out += '/';
+        out += parts[k];
+    }
+    return out;
+}
+
+// `p` seen from `dir`.
+std::string SeenFrom(const std::string& dir, const std::string& p) {
+    return dir.empty() || Rooted(p) ? p : WithoutDots(dir + "/" + p);
+}
+
+// Whether an absolute path is where no project is: the system's directories, a root, or a home directory's top level and
+// its dot files. For a line that went to an absolute directory when the host has not said where it may write:
+// `cd /work/repo && ...` is how many agents start every line.
+bool SystemOrHome(const std::string& path) {
+    std::string p = WithoutDots(path);
+    for (char& c : p) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    const auto below = [&p](const std::string& dir) {
+        return p == dir || p.rfind(dir + "/", 0) == 0;
+    };
+    if (p == "/" || p == "/home" || p == "/users" || (p.size() == 2 && p[1] == ':') || p == "c:/users") return true;
+    if (below("/usr/src")) return false;  // where containers keep an application
+    for (const char* dir :
+         {"/etc", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/dev", "/proc", "/sys", "/var/spool", "/system",
+          "/library", "c:/windows", "c:/program files", "c:/program files (x86)", "c:/programdata"})
+        if (below(dir)) return true;
+    std::size_t home = 0;  // the length of the home directory's own path
+    if (p[0] == '~')
+        home = std::min(p.find('/'), p.size());
+    else if (below("/root"))
+        home = 5;
+    else
+        for (const char* homes : {"/home/", "/users/", "c:/users/"})
+            if (p.rfind(homes, 0) == 0) home = std::min(p.find('/', std::string(homes).size()), p.size());
+    return home != 0 && (home == p.size() || p.compare(home, 2, "/.") == 0);
+}
+
+// Whether the path is `.git` or in it: as it is written, or seen from the directory the line changed to. Upper and lower
+// case are the same, as they are for the file systems of Windows and macOS.
 bool TouchesGitDir(const std::string& p) {
-    std::string s = p;
-    std::replace(s.begin(), s.end(), '\\', '/');
-    while (s.rfind("./", 0) == 0) s.erase(0, 2);
+    const std::string s = LowerSlashes(p);
+    if (!t_shell_dirs.now.path.empty() &&
+        ("/" + LowerSlashes(SeenFrom(t_shell_dirs.now.path, p)) + "/").find("/.git/") != std::string::npos)
+        return true;
     return s == ".git" || s.rfind(".git/", 0) == 0 || s.find("/.git/") != std::string::npos ||
            (s.size() >= 5 && s.compare(s.size() - 5, 5, "/.git") == 0);
 }
@@ -179,6 +272,14 @@ const WriteRoot* MatchWriteRoot(const std::string& p) {
     return nullptr;
 }
 
+// Whether a path seen from an absolute directory the line went to counts as one in the project: the host has not said
+// where the command may write, and it is not a place where no project is.
+bool InAssumedProject(const std::string& seen) {
+    const std::string& dir = t_shell_dirs.now.path;
+    return t_shell_dirs.now.known && Rooted(dir) && (!g_write_roots || g_write_roots->empty()) && !SystemOrHome(dir) &&
+        !SystemOrHome(seen);
+}
+
 // A path a command writes to: outside the tree or into .git is destructive; an agent's own configuration is
 // privilege; unknown when the path is not known.
 void CheckWritePath(ShellVerdict& v, const ShellWord& w, const std::string& who) {
@@ -186,18 +287,34 @@ void CheckWritePath(ShellVerdict& v, const ShellWord& w, const std::string& who)
         Raise(v, C::kUnknown, who + ": writes to a path only known when it runs (" + w.text + ")");
         return;
     }
-    if (std::find(v.writes.begin(), v.writes.end(), w.text) == v.writes.end() && v.writes.size() < 64) v.writes.push_back(w.text);
-    if (AgentConfigPath(w.text)) Raise(v, C::kPrivilege, who + ": changes an agent's own configuration (" + w.text + ")");
-    if (TouchesGitDir(w.text)) Raise(v, C::kDestructive, who + ": touches .git (" + w.text + ")");
-    else if (OutsideTree(w.text)) {
+    // From the directory the line changed to, when it did: `cd /etc && echo x > hosts` writes /etc/hosts.
+    const ShellDir& dir = t_shell_dirs.now;
+    const std::string seen = SeenFrom(dir.path, w.text);
+    const bool moved = seen != w.text;
+    if (!dir.known && !Rooted(w.text))
+        Raise(v, C::kUnknown, who + ": writes in a directory only known when it runs (" + w.text + ")");
+    // Both, when they differ: a host's patterns (`deploy/**`) are written for the first, and the `cd` can fail.
+    for (const std::string* path : {&w.text, &seen})
+        if (!path->empty() && std::find(v.writes.begin(), v.writes.end(), *path) == v.writes.end() &&
+            v.writes.size() < kMaxWrites)
+            v.writes.push_back(*path);
+    if (AgentConfigPath(w.text) || (moved && AgentConfigPath(seen)))
+        Raise(v, C::kPrivilege, who + ": changes an agent's own configuration (" + seen + ")");
+    if (TouchesGitDir(w.text))
+        Raise(v, C::kDestructive, who + ": touches .git (" + seen + ")");
+    else if (OutsideTree(w.text) || OutsideTree(seen)) {
         // An absolute path under a root the host named is a write inside the places the command may use. .git and an
         // agent's own configuration were checked above, so they stay protected inside a root too.
-        if (const WriteRoot* root = MatchWriteRoot(w.text)) {
+        // `..` as written stays outside: the `cd` that would make it one of these can fail.
+        const bool climbs = !Rooted(w.text) && OutsideTree(w.text);
+        if (const WriteRoot* root = climbs ? nullptr : MatchWriteRoot(seen)) {
             if (std::find(v.write_kinds.begin(), v.write_kinds.end(), root->kind) == v.write_kinds.end() &&
                 v.write_kinds.size() < 16)
                 v.write_kinds.push_back(root->kind);
+        } else if (moved && !climbs && InAssumedProject(seen)) {
+            // the line went to an absolute directory that may well be the project
         } else {
-            Raise(v, C::kDestructive, who + ": writes outside the working tree (" + w.text + ")");
+            Raise(v, C::kDestructive, who + ": writes outside the working tree (" + seen + ")");
         }
     }
 }
@@ -398,8 +515,12 @@ void CheckAssignment(ShellVerdict& v, const std::string& name) {
 // changes there may treat it as a write; otherwise an ordinary destructive part.
 void RaiseRemoval(ShellVerdict& v, const std::vector<const ShellWord*>& targets, const std::string& who) {
     bool all_known = !targets.empty();
-    for (const auto* t : targets)
-        if (t->expanded || t->glob || t->text.empty() || OutsideTree(t->text) || TouchesGitDir(t->text)) all_known = false;
+    for (const auto* t : targets) {
+        const std::string seen = SeenFrom(t_shell_dirs.now.path, t->text);
+        if (t->expanded || t->glob || t->text.empty() || OutsideTree(t->text) || TouchesGitDir(t->text) ||
+            !t_shell_dirs.now.known || (OutsideTree(seen) && !InAssumedProject(seen)))
+            all_known = false;
+    }
     if (!all_known) {
         Raise(v, C::kDestructive, who + ": " + Describe(C::kDestructive));
         return;
@@ -409,6 +530,8 @@ void RaiseRemoval(ShellVerdict& v, const std::vector<const ShellWord*>& targets,
     std::string names;
     for (const auto* t : targets) {
         v.removes.push_back(t->text);
+        const std::string seen = SeenFrom(t_shell_dirs.now.path, t->text);
+        if (seen != t->text) v.removes.push_back(seen);
         names += (names.empty() ? "" : ", ") + t->text;
     }
     const std::string why = who + ": deletes " + names;
@@ -1770,6 +1893,60 @@ void ApplyBindings(ShellScript& s) {
 
 namespace {
 
+// Rewrites a target that starts with an expansion whose meaning is known, and has no other: `$HOME/x` is `~/x`, `$PWD/x` and
+// `$(git rev-parse --show-toplevel)/x` stay in the project. False for any other.
+bool ReadKnownStart(std::string& target) {
+    static const std::pair<const char*, const char*> kStarts[] = {
+        {"$HOME", "~"},  {"${HOME}", "~"}, {"$PWD", "."},
+        {"${PWD}", "."}, {"$(pwd)", "."},  {"$(git rev-parse --show-toplevel)", "."}};
+    for (const auto& [start, meaning] : kStarts) {
+        const std::string from = start;
+        if (target.rfind(from, 0) != 0) continue;
+        const std::string rest = target.substr(from.size());
+        if ((!rest.empty() && rest[0] != '/') || rest.find_first_of("$`*?[") != std::string::npos) continue;
+        target = meaning + rest;
+        return true;
+    }
+    return false;
+}
+
+// `cd`, `pushd` and `popd` move the paths of what follows. One in a group ends with the group in the shell; here it stays,
+// which can only make a later path look more dangerous.
+void FollowDirectory(const ShellCommand& cmd) {
+    std::size_t first = 0;
+    while (first < cmd.argv.size() && (cmd.argv[first].text == "command" || cmd.argv[first].text == "builtin")) ++first;
+    if (first >= cmd.argv.size() || cmd.argv[first].expanded) return;
+    const std::string& prog = cmd.argv[first].text;
+    if (prog != "cd" && prog != "pushd" && prog != "popd") return;
+    ShellDirs& dirs = t_shell_dirs;
+    const ShellDir from = dirs.now;
+    if (prog == "popd") {
+        if (dirs.stack.empty()) return;
+        dirs.now = dirs.stack.back();
+        dirs.stack.pop_back();
+        dirs.before = from;
+        return;
+    }
+    const ShellWord* target = nullptr;
+    for (std::size_t k = first + 1; k < cmd.argv.size(); ++k)
+        if (cmd.argv[k].expanded || !IsFlag(cmd.argv[k].text)) target = &cmd.argv[k];
+    if (prog == "pushd" && dirs.stack.size() < 64) dirs.stack.push_back(from);
+    std::string to = target == nullptr ? "~" : target->text;
+    bool known = target == nullptr ? prog == "cd" : !target->glob;  // `pushd` alone swaps the two on top
+    if (target != nullptr && target->expanded) known = ReadKnownStart(to);
+    if (target != nullptr && to == "-" && !target->expanded) {
+        dirs.now = dirs.before;
+    } else if (!known) {
+        dirs.now.known = false;
+    } else if (Rooted(to)) {
+        dirs.now = ShellDir{WithoutDots(to), true};
+    } else {
+        dirs.now.path = WithoutDots(from.path.empty() ? to : from.path + "/" + to);
+    }
+    if (dirs.now.path.size() > 4096) dirs.now = ShellDir{"", false};
+    dirs.before = from;
+}
+
 ShellVerdict ClassifyBashLine(const std::string& line, int depth) {
     ShellVerdict v;
     if (depth > kShellMaxDepth) {
@@ -1831,6 +2008,15 @@ ShellVerdict ClassifyBashLine(const std::string& line, int depth) {
         Restore& operator=(Restore&&) = delete;
         ~Restore() { t_written_scripts = saved; }
     } restore{t_written_scripts};
+    struct RestoreDir {  // the directory of a nested line (`$(cd x)`, `bash -c 'cd x'`) ends with it
+        ShellDirs saved;
+        RestoreDir() : saved(t_shell_dirs) {}
+        RestoreDir(const RestoreDir&) = delete;
+        RestoreDir& operator=(const RestoreDir&) = delete;
+        RestoreDir(RestoreDir&&) = delete;
+        RestoreDir& operator=(RestoreDir&&) = delete;
+        ~RestoreDir() { std::swap(t_shell_dirs, saved); }
+    } restore_dir;
     std::map<std::string, std::string> ready;   // the scripts written before the command being classified
     for (std::size_t c = 0; c < s.commands.size(); ++c) {
         const auto& cmd = s.commands[c];
@@ -1844,6 +2030,7 @@ ShellVerdict ClassifyBashLine(const std::string& line, int depth) {
                                   std::find(s.functions.begin(), s.functions.end(), cmd.argv[0].text) != s.functions.end();
         if (!defined_here) ClassifyArgv(cmd.argv, cmd, depth, v);
         ClassifyRedirects(cmd, v);
+        FollowDirectory(cmd);
     }
     return v;
 }
@@ -1910,13 +2097,6 @@ PsRead ReadPowerShell(const std::string& line) {
 }  // namespace shellc
 
 namespace {
-
-std::string LowerSlashes(std::string p) {
-    for (char& c : p) c = c == '\\' ? '/' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    while (p.rfind("./", 0) == 0) p.erase(0, 2);
-    while (p.size() > 1 && p.back() == '/') p.pop_back();
-    return p;
-}
 
 // `part` is a whole run of segments of `p`: `p` is it, starts with it, ends with it or holds it between slashes
 bool HasSegments(const std::string& p, const std::string& part) {

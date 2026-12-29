@@ -505,7 +505,10 @@ through the same `autoApprove` / `shellApproval` decision:
 ```
 
 A write is `write-local`, or `destructive` outside the working tree or into
-`.git`. Reading or writing a credential store (SSH keys, cloud and registry
+`.git` in any spelling of its case. In a bash line a relative path is judged from where `cd`, `pushd` and `popd`
+have taken the line: `cd /etc && echo x > hosts` is a write to `/etc/hosts`. A `cd` whose target is only known when it
+runs makes a write after it `unknown`. Without `write_roots`, a `cd` to an absolute directory that is neither the
+system's nor the top of a home directory counts as the project. Reading or writing a credential store (SSH keys, cloud and registry
 tokens, `.env`, `/etc/shadow`, ...) is `privilege`. So is writing an agent's or an
 editor's own configuration, in a shell command or a file tool, because a change
 there can widen what the agent may do or run code later: `.claude/settings*.json`,
