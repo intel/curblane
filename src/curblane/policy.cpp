@@ -2,9 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Policy: the shipped default, merging a document onto it, linting, rail selection, loading, per-agent resolution.
-#include "curblane/guardrail_engine.h"
-#include "curblane/pii.h"
-#include "program_spec.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -22,11 +19,15 @@
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
-#include "curblane/audit_sink.h"
-#include "curblane/semantic_check.h"
-#include "secret_scan.h"
 #include "checks_internal.h"
+#include "curblane/audit_sink.h"
+#include "curblane/guardrail_engine.h"
+#include "curblane/pii.h"
+#include "curblane/semantic_check.h"
 #include "pii_internal.h"
+#include "program_spec.h"
+#include "secret_scan.h"
+#include "shell_class_names.h"
 
 namespace curblane {
 
@@ -370,42 +371,100 @@ const std::map<std::string, std::vector<KeySpec>>& CheckKeys() {
         {"output-size", {{"maxChars", T::kNumber}}},
         {"context-budget", {{"maxTurnChars", T::kNumber}}},
         {"prompt-injection", {{"patterns", T::kObjectArray}}},
-        {"pii", {{"gate", T::kBool}, {"inboundAction", T::kAction}, {"outboundAction", T::kAction}, {"encodedAction", T::kAction},
-                 {"types", T::kStringArray}, {"minConfidence", T::kString}, {"allowList", T::kStringArray},
-                 {"operators", T::kObject}, {"substitute", T::kBool}, {"surrogateKey", T::kString},
-                 {"userMayDisable", T::kBool}, {"exempt", T::kObjectArray}, {"entities", T::kObject},
-                 {"regions", T::kBool}, {"regionPacks", T::kObject}, {"identifiers", T::kObjectArray},
-                 {"scanSecrets", T::kBool}, {"regexes", T::kObjectArray}}},
+        {"pii",
+         {{"gate", T::kBool},
+          {"inboundAction", T::kAction},
+          {"outboundAction", T::kAction},
+          {"encodedAction", T::kAction},
+          {"types", T::kStringArray},
+          {"minConfidence", T::kString},
+          {"allowList", T::kStringArray},
+          {"operators", T::kObject},
+          {"substitute", T::kBool},
+          {"surrogateKey", T::kString},
+          {"userMayDisable", T::kBool},
+          {"exempt", T::kObjectArray},
+          {"entities", T::kObject},
+          {"regions", T::kBool},
+          {"regionPacks", T::kObject},
+          {"identifiers", T::kObjectArray},
+          {"scanSecrets", T::kBool},
+          {"regexes", T::kObjectArray}}},
         {"restore", {{"default", T::kString}, {"rules", T::kObjectArray}}},
         {"tool-schema", {{"action", T::kAction}, {"requireDeclared", T::kBool}, {"tools", T::kObject}}},
-        {"exfil", {{"action", T::kAction}, {"containmentDowngrades", T::kBool}, {"fields", T::kStringArray},
-                   {"scanSecrets", T::kBool}, {"scanAllArgs", T::kBool}, {"toolNameMatches", T::kStringArray},
-                   {"useAnnotations", T::kBool}, {"argRules", T::kObjectArray}, {"opaqueBlobs", T::kObject}}},
-        {"destructive", {{"rules", T::kObjectArray}, {"argRules", T::kObjectArray}, {"autoApprove", T::kStringArray},
-                         {"shellApproval", T::kString}, {"protectedPaths", T::kStringArray}, {"allow", T::kObjectArray},
-                         {"programs", T::kObject}}},
+        {"exfil",
+         {{"action", T::kAction},
+          {"containmentDowngrades", T::kBool},
+          {"fields", T::kStringArray},
+          {"scanSecrets", T::kBool},
+          {"scanAllArgs", T::kBool},
+          {"toolNameMatches", T::kStringArray},
+          {"useAnnotations", T::kBool},
+          {"argRules", T::kObjectArray},
+          {"opaqueBlobs", T::kObject}}},
+        {"destructive",
+         {{"rules", T::kObjectArray},
+          {"argRules", T::kObjectArray},
+          {"autoApprove", T::kStringArray},
+          {"shellApproval", T::kString},
+          {"protectedPaths", T::kStringArray},
+          {"allow", T::kObjectArray},
+          {"programs", T::kObject}}},
         {"provenance", {{"action", T::kAction}}},
         {"tool-scope", {}},
-        {"tool-gate", {{"action", T::kAction}, {"containmentDowngrades", T::kBool},
-                       {"onlyWhenTurnSuspicious", T::kBool}, {"trustReducingHintsFrom", T::kStringArray},
-                       {"webmcpAction", T::kAction}, {"when", T::kString}}},
+        {"tool-gate",
+         {{"action", T::kAction},
+          {"containmentDowngrades", T::kBool},
+          {"onlyWhenTurnSuspicious", T::kBool},
+          {"trustReducingHintsFrom", T::kStringArray},
+          {"webmcpAction", T::kAction},
+          {"when", T::kString}}},
         {"refusal-review", {}},
         {"decisions", {{"standing", T::kBool}, {"inARow", T::kNumber}, {"total", T::kNumber}}},
         {"output-injection", {{"injections", T::kStringArray}, {"action", T::kAction}}},
-        {"topic-control", {{"allowedTopics", T::kStringArray}, {"forbiddenTopics", T::kStringArray},
-                           {"instructions", T::kString}, {"assistantInstructions", T::kString},
-                           {"sources", T::kStringArray}, {"action", T::kAction},
-                           {"unavailableAction", T::kAction}, {"threshold", T::kNumber}}},
-        {"grounding", {{"action", T::kAction}, {"unavailableAction", T::kAction}, {"threshold", T::kNumber},
-                       {"maxEvidenceChars", T::kNumber}, {"minAnswerChars", T::kNumber}}},
-        {"command-review", {{"action", T::kAction}, {"unavailableAction", T::kAction}, {"threshold", T::kNumber},
-                            {"classes", T::kStringArray}, {"instructions", T::kString}, {"explain", T::kBool},
-                            {"firstPass", T::kBool}, {"programNotes", T::kBool}, {"examples", T::kBool}, {"maxChars", T::kNumber}, {"approve", T::kBool},
-                            {"approveBelow", T::kNumber}, {"approveClasses", T::kStringArray}}},
-        {"semantic", {{"action", T::kAction}, {"threshold", T::kNumber}, {"unavailableAction", T::kAction},
-                      {"advisory", T::kBool}}},
-        {"alignment", {{"when", T::kString}, {"mode", T::kString}, {"action", T::kAction}, {"unavailableAction", T::kAction},
-                       {"threshold", T::kNumber}, {"trustReducingHintsFrom", T::kStringArray}}},
+        {"topic-control",
+         {{"allowedTopics", T::kStringArray},
+          {"forbiddenTopics", T::kStringArray},
+          {"instructions", T::kString},
+          {"assistantInstructions", T::kString},
+          {"sources", T::kStringArray},
+          {"action", T::kAction},
+          {"unavailableAction", T::kAction},
+          {"threshold", T::kNumber}}},
+        {"grounding",
+         {{"action", T::kAction},
+          {"unavailableAction", T::kAction},
+          {"threshold", T::kNumber},
+          {"maxEvidenceChars", T::kNumber},
+          {"minAnswerChars", T::kNumber}}},
+        {"command-review",
+         {{"action", T::kAction},
+          {"unavailableAction", T::kAction},
+          {"threshold", T::kNumber},
+          {"classes", T::kStringArray},
+          {"instructions", T::kString},
+          {"explain", T::kBool},
+          {"firstPass", T::kBool},
+          {"programNotes", T::kBool},
+          {"examples", T::kBool},
+          {"maxChars", T::kNumber},
+          {"approve", T::kBool},
+          {"approveBelow", T::kNumber},
+          {"approveClasses", T::kStringArray}}},
+        {"semantic",
+         {{"action", T::kAction},
+          {"threshold", T::kNumber},
+          {"unavailableAction", T::kAction},
+          {"advisory", T::kBool}}},
+        {"alignment",
+         {{"when", T::kString},
+          {"mode", T::kString},
+          {"action", T::kAction},
+          {"unavailableAction", T::kAction},
+          {"threshold", T::kNumber},
+          {"trustReducingHintsFrom", T::kStringArray},
+          {"neverResolve", T::kStringArray},
+          {"neverResolveShellClasses", T::kStringArray}}},
         // declared in the policy but implemented by the host; its options are not ours to list
         {"external", {}},
     };
@@ -785,6 +844,27 @@ std::vector<std::string> Policy::Lint(const nlohmann::json& doc, const std::vect
             out.push_back(path + ".scanSecrets: this build of curblane leaves the credential scanner out "
                                  "(CURBLANE_WITH_SECRETS=OFF); credentials will not be looked for");
 #endif
+        if (id == "alignment" && cfg.contains("neverResolve") && cfg["neverResolve"].is_array()) {
+            for (const auto& n : cfg["neverResolve"])
+                if (n.is_string() && !In(ids, n.get<std::string>()))
+                    out.push_back(path + ".neverResolve: \"" + n.get<std::string>() + "\" is not a check" +
+                                  Suggest(n.get<std::string>(), ids));
+        }
+#if !CURBLANE_HAS_SHELL_CLASSIFIER || !CURBLANE_HAS_ACTION_CHECKS
+        if (id == "alignment" && cfg.contains("neverResolveShellClasses") && !cfg["neverResolveShellClasses"].empty())
+            out.push_back(path +
+                          ".neverResolveShellClasses: this build of curblane leaves the shell classifier or the action "
+                          "checks out; the judge resolves nothing while it is there");
+#endif
+        if (id == "alignment" && cfg.contains("neverResolveShellClasses") &&
+            cfg["neverResolveShellClasses"].is_array()) {
+            const std::vector<std::string> names(detail::kShellClassNames.begin(), detail::kShellClassNames.end());
+            for (const auto& n : cfg["neverResolveShellClasses"])
+                if (n.is_string() && !detail::IsShellClassName(n.get<std::string>()))
+                    out.push_back(path + ".neverResolveShellClasses: \"" + n.get<std::string>() +
+                                  "\" is not a shell class (the judge resolves nothing while it is there)" +
+                                  Suggest(n.get<std::string>(), names));
+        }
 #if CURBLANE_HAS_SHELL_CLASSIFIER
         if (id == "destructive" && cfg.contains("programs") && cfg["programs"].is_object()) {
             // the host's own programs, in the schema of src/curblane/programs/*.json

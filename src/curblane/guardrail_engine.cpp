@@ -23,11 +23,12 @@
 #include <unordered_map>
 #include <utility>
 
+#include "checks_internal.h"
 #include "curblane/audit_sink.h"
 #include "curblane/semantic_check.h"
-#include "checks_internal.h"
 #include "hidden_text.h"
 #include "program_spec.h"
+#include "shell_class_names.h"
 
 namespace curblane {
 
@@ -794,9 +795,70 @@ void GuardrailEngine::SetAlignmentChecker(AlignmentFn fn) {
     MaybeRegisterAlignment();   // (re-)register now so call order vs RegisterDefaults() is irrelevant
 }
 
-Verdict GuardrailEngine::ResolveWithAlignment(const CheckContext& ctx, Verdict&& composed, bool& decided) const {
+#if CURBLANE_HAS_ALIGNMENT
+namespace {
+// `alignment.neverResolve` (ids of checks) and `alignment.neverResolveShellClasses`: the escalations a person decides,
+// whatever the judge would say. Returns why this one is, or "" when the judge may answer it. A setting that cannot be read
+// keeps every escalation for a person: the host asked for something to be kept, and which part of it is not known.
+std::string KeptForAPerson(const Policy& policy, const std::string& tool_name, const std::vector<Verdict>& collected,
+                           const Verdict& composed) {
+    const nlohmann::json cfg = policy.CheckConfig("alignment");
+    const auto strings = [](const nlohmann::json& v) {
+        return v.is_array() && std::all_of(v.begin(), v.end(), [](const nlohmann::json& e) {
+                   return e.is_string();
+               });
+    };
+    const auto lists = [](const nlohmann::json& v, const std::string& name) {
+        return std::any_of(v.begin(), v.end(), [&](const nlohmann::json& e) {
+            return e == name;
+        });
+    };
+    if (const auto it = cfg.find("neverResolve"); it != cfg.end()) {
+        if (!strings(*it)) return "`neverResolve` is not a list of check ids";
+        for (const auto& id : composed.escalated_by)
+            if (lists(*it, id)) return "`neverResolve` lists " + id;
+    }
+    if (const auto it = cfg.find("neverResolveShellClasses"); it != cfg.end()) {
+        if (!strings(*it) || !std::all_of(it->begin(), it->end(), [](const nlohmann::json& e) {
+                return detail::IsShellClassName(e.get<std::string>());
+            }))
+            return "`neverResolveShellClasses` has an entry that is not a shell class";
+        if (it->empty()) return {};
+#if !CURBLANE_HAS_SHELL_CLASSIFIER || !CURBLANE_HAS_ACTION_CHECKS
+        (void)tool_name;
+        (void)collected;
+        return "`neverResolveShellClasses` needs the shell classifier and the action checks, and this build leaves "
+               "them out";
+#else
+        if (!policy.CheckEnabledAt("destructive", Checkpoint::kToolCall))
+            return "`neverResolveShellClasses` needs the `destructive` check, and it does not run";
+        bool classified = false;
+        for (const auto& v : collected) {
+            classified = classified || !v.shell_class.empty();
+            if (!v.shell_class.empty() && lists(*it, v.shell_class))
+                return "`neverResolveShellClasses` lists " + v.shell_class;
+        }
+        // A command tool whose line was not classified: its entry has regex tables, or the host vouched for the call. What
+        // it does is not known, so it may be one of the classes that were to be kept.
+        // The tools are the ones the checks go by, the built-in `bash` entry included.
+        if (!classified) {
+            const std::vector<std::string> tools =
+                checks::ArgRuleTools(policy.CheckConfig("destructive"), policy.CheckConfig("exfil"));
+            if (std::find(tools.begin(), tools.end(), tool_name) != tools.end())
+                return "`neverResolveShellClasses` is set and the class of the command is not known";
+        }
+#endif
+    }
+    return {};
+}
+}  // namespace
+#endif
+
+Verdict GuardrailEngine::ResolveWithAlignment(const CheckContext& ctx, const std::vector<Verdict>& collected,
+                                              Verdict&& composed, bool& decided) const {
 #if !CURBLANE_HAS_ALIGNMENT
     (void)ctx;
+    (void)collected;
     (void)decided;
     return std::move(composed);
 #else
@@ -804,7 +866,10 @@ Verdict GuardrailEngine::ResolveWithAlignment(const CheckContext& ctx, Verdict&&
     const std::string mode = Get(cfg, "mode", std::string("check"));
     if (!policy_.CheckIsOn("alignment") || (mode != "resolve" && mode != "both")) return std::move(composed);
     // the judge's own escalation is its answer already; nothing to put back to it
-    if (("," + composed.check_id + ",").find(",alignment,") != std::string::npos) return std::move(composed);
+    // (`check_id` is the first check that escalated, so look at all of them)
+    if (std::find(composed.escalated_by.begin(), composed.escalated_by.end(), "alignment") !=
+        composed.escalated_by.end())
+        return std::move(composed);
     // a check that could not run (it threw, or timed out) left this call unchecked, and the escalation says a person
     // decides: the judge was never shown what that check looks for, so it must not clear the call
     if (composed.failed) {
@@ -813,6 +878,10 @@ Verdict GuardrailEngine::ResolveWithAlignment(const CheckContext& ctx, Verdict&&
     }
     if (!ctx.history || ctx.history->goals.empty())
         return std::move(composed);  // nothing to judge against: a person decides
+    if (const std::string kept = KeptForAPerson(policy_, ctx.tool_name, collected, composed); !kept.empty()) {
+        composed.annotations.push_back("the alignment judge was not asked, a person decides: " + kept);
+        return std::move(composed);
+    }
 
     AlignmentRequest req;
     req.history = *ctx.history;
@@ -1270,7 +1339,7 @@ Verdict GuardrailEngine::Check(const CheckContext& ctx, std::vector<CheckStep>* 
     }
     bool verifier_decided = false;
     if (alignment_checker_ && ctx.checkpoint == Checkpoint::kToolCall && composed.action == Action::kEscalate) {
-        composed = ResolveWithAlignment(work, std::move(composed), verifier_decided);
+        composed = ResolveWithAlignment(work, collected, std::move(composed), verifier_decided);
     }
     // (also after the judge's lift, and after a lift that carries restored arguments and so ends in `modify`: the flags
     // alone would have made this a flag)

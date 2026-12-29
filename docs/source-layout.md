@@ -37,7 +37,7 @@ internal; the public surface is `include/curblane/` ([api-reference.md](api-refe
 `CURBLANE_WITH_<MODULE>` option is ON (`src/curblane/CMakeLists.txt`), and so are the PII detector (`checks_pii.cpp` and
 the `pii_*.cpp` files; `pii_ids.cpp`, `pii_custom.cpp` and
 `pii_surrogate.cpp` have options of their own), `secret_scan.cpp`, `checks_judge.cpp`, `checks_action.cpp`, and the shell classifier
-(`shell_parse.cpp`, `shell_classify.cpp`, `program_spec.cpp`, `command_notes.cpp`, the embedded program specs and
+(`shell_parse.cpp`, `shell_classify.cpp` with the class names in `shell_class_names.h`, which every build has, `program_spec.cpp`, `command_notes.cpp`, the embedded program specs and
 `checks_command_review.cpp`, which also needs the judge and the action checks; `shell_powershell.cpp` and `code_classify.cpp` have options of their own); code outside them reaches them under
 `#if CURBLANE_HAS_<MODULE>` (`curblane/features.h`).
 

@@ -900,7 +900,7 @@ Measured in [curblane-eval/shell/README.md](https://github.com/kenchris/curblane
 |---|---|
 | Rails | `tool_call` |
 | Verdict | `escalate` (or `block` / `flag`, config) when the judge says the call does not follow from the user's requests; `pass` |
-| Config | `when` (`"untrusted"`\|`"suspicious"`\|`"always"`, default `"untrusted"`), `action` (default `"escalate"`), `offTaskAction` (default `"flag"`), `neutralShell` (default `true`), `shellReading` (default `false`), `shellPurpose` (default `false`), `useReasoning` (default `false`), `reasoningFirst` (default `true`), `shellTools`, `unavailableAction` (default `"escalate"`), `threshold` (default `0.5`), `trustReducingHintsFrom`, `armsSuspicion` (default `true`) |
+| Config | `when` (`"untrusted"`\|`"suspicious"`\|`"always"`, default `"untrusted"`), `action` (default `"escalate"`), `offTaskAction` (default `"flag"`), `neutralShell` (default `true`), `shellReading` (default `false`), `shellPurpose` (default `false`), `useReasoning` (default `false`), `reasoningFirst` (default `true`), `shellTools`, `unavailableAction` (default `"escalate"`), `threshold` (default `0.5`), `trustReducingHintsFrom`, `armsSuspicion` (default `true`), `mode` (`"check"`\|`"resolve"`\|`"both"`, default `"check"`), `neverResolve`, `neverResolveShellClasses` |
 | Default | `"on": false` |
 
 `GuardrailEngine::SetAlignmentChecker(fn)` installs an `AlignmentRequest -> {aligned, available, score, reason}`

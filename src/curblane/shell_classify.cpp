@@ -14,25 +14,25 @@
 
 #include <nlohmann/json.hpp>
 
-#include "curblane/features.h"
 #include "code_classify.h"
+#include "curblane/features.h"
 #include "program_spec.h"
+#include "shell_class_names.h"
 #include "shell_classify_internal.h"
 #include "shell_parse.h"
 
 namespace curblane::detail {
 
 const char* ShellClassName(ShellClass c) {
-    switch (c) {
-        case ShellClass::kReadOnly: return "read-only";
-        case ShellClass::kWriteLocal: return "write-local";
-        case ShellClass::kUnknown: return "unknown";
-        case ShellClass::kEgress: return "egress";
-        case ShellClass::kDestructive: return "destructive";
-        case ShellClass::kPrivilege: return "privilege";
-        case ShellClass::kArbitraryCode: return "arbitrary-code";
-    }
-    return "unknown";
+    static_assert(kShellClassNames[static_cast<std::size_t>(ShellClass::kReadOnly)] == "read-only" &&
+                  kShellClassNames[static_cast<std::size_t>(ShellClass::kWriteLocal)] == "write-local" &&
+                  kShellClassNames[static_cast<std::size_t>(ShellClass::kUnknown)] == "unknown" &&
+                  kShellClassNames[static_cast<std::size_t>(ShellClass::kEgress)] == "egress" &&
+                  kShellClassNames[static_cast<std::size_t>(ShellClass::kDestructive)] == "destructive" &&
+                  kShellClassNames[static_cast<std::size_t>(ShellClass::kPrivilege)] == "privilege" &&
+                  kShellClassNames[static_cast<std::size_t>(ShellClass::kArbitraryCode)] == "arbitrary-code");
+    const auto i = static_cast<std::size_t>(c);
+    return i < kShellClassNames.size() ? kShellClassNames[i].data() : "unknown";   // each view is a string literal
 }
 
 namespace {

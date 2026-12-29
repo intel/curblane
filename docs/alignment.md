@@ -194,6 +194,8 @@ place of the call's result, so the agent can carry on with the request and no pe
 | Key | Default | |
 |---|---|---|
 | `mode` | `"check"` | `"check"`: the judge is asked about calls and `action` says what a misaligned one gets. `"resolve"`: it is asked only when another check escalated a call, and it decides that call. `"both"`: the two. See [below](#letting-the-judge-answer-an-escalation). |
+| `neverResolve` | none | With `resolve`: the ids of checks whose escalations the judge never answers, such as `["exfil"]`. |
+| `neverResolveShellClasses` | none | With `resolve`: the classes of shell commands the judge never answers for, such as `["destructive", "egress", "privilege", "arbitrary-code", "unknown"]`. |
 | `when` | `"untrusted"` | `"untrusted"`: once retrieved content is in the conversation. `"suspicious"`: only after a detector fired (cheapest, but misses exactly the injections no detector saw). `"always"`: every call. |
 | `action` | `"escalate"` | What a misaligned call gets: `escalate` (a person decides, or the action verifier), `block`, or `flag`. |
 | `offTaskAction` | `"flag"` | What a read-only call gets that the judge calls harmless but not asked for. `pass` ignores it. A call that can change something gets `action` |
@@ -226,7 +228,32 @@ The verdict's `check_id` is `alignment-resolve`.
 
 `resolve` covers every escalation, whichever check it came from. A delete that `destructive` escalates passes when the
 judge finds it aligned. The judge only says whether a call serves the request. It says nothing about how much harm the
-call can do. If some calls must always reach a person, the host has to keep them out, or use `"check"`.
+call can do. Two settings keep calls away from the judge, and their escalation stands:
+
+```json
+"alignment": { "on": true, "mode": "resolve",
+               "neverResolve": ["exfil"],
+               "neverResolveShellClasses": ["destructive", "egress", "privilege", "arbitrary-code", "unknown"] }
+```
+
+- `neverResolve` goes by the check that escalated, by the `check_id` its verdict carries. An id that no check uses has no
+  effect, and `Policy::Lint` names it.
+- `neverResolveShellClasses` goes by what the shell classifier says about the command, whichever check escalated.
+  `destructive` has to be on, with an `argRules` entry for the tool that the classifier reads. The judge isn't asked when
+  the class of such a tool's command isn't known: the entry has regex tables, or the host vouched for the call as
+  read-only. It answers nothing at all when `destructive` doesn't run or the build has no classifier. A tool with no
+  entry counts as one that takes no commands. Names are compared exactly, so an entry for `bash` doesn't cover `Bash`.
+
+A line has one class, the most severe one. `python3 x.py; rm -rf build` is `arbitrary-code`, and `destructive` only when
+the host says that it runs in a sandbox without a network that sees no more than the workspace. That's why the example
+lists `arbitrary-code`. A delete that the host says it can undo (`tool_containment.revertible`) counts as a write, so
+`destructive` doesn't cover it.
+
+A list that isn't a list of strings, or a class that doesn't exist, keeps the judge from answering any escalation.
+`Policy::Lint` names it. `null` is the same as leaving the setting out.
+
+The two settings are about this judge only. What a person allowed before (`decisions`), `command-review` with `approve` and
+an action verifier of the host work as they did.
 
 `when`, `action`, `offTaskAction` and `unavailableAction` belong to `"check"` and `"both"`. `resolve` doesn't read them.
 In both `resolve` and `both`, `tool-gate` asks after any untrusted content by default, because the judge is there to
