@@ -3,9 +3,6 @@
 //
 // Tool-call checks: destructive (rules and shell-command classification), exfil, tool-gate, decisions, and the answers
 // a person may give to an escalated shell call. tool-schema and command-review have their own files.
-#include "checks_action_internal.h"
-#include "checks_internal.h"
-#include "shell_classify.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -19,6 +16,10 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "checks_action_internal.h"
+#include "checks_internal.h"
+#include "shell_class_names.h"
+#include "shell_classify.h"
 namespace curblane {
 namespace checks {
 namespace {
@@ -612,14 +613,10 @@ std::string SeparateCamelCase(const std::string& name) {
 }  // namespace
 
 bool ParseShellClass(const std::string& name, detail::ShellClass* out) {
-    static const std::vector<std::pair<const char*, detail::ShellClass>> kNames = {
-        {"read-only", detail::ShellClass::kReadOnly}, {"write-local", detail::ShellClass::kWriteLocal},
-        {"egress", detail::ShellClass::kEgress}, {"unknown", detail::ShellClass::kUnknown},
-        {"destructive", detail::ShellClass::kDestructive}, {"privilege", detail::ShellClass::kPrivilege},
-        {"arbitrary-code", detail::ShellClass::kArbitraryCode}};
-    for (const auto& [n, cls] : kNames)
-        if (name == n) { *out = cls; return true; }
-    return false;
+    const auto at = std::find(detail::kShellClassNames.begin(), detail::kShellClassNames.end(), std::string_view(name));
+    if (at == detail::kShellClassNames.end()) return false;
+    *out = static_cast<detail::ShellClass>(at - detail::kShellClassNames.begin());  // the names are in the enum's order
+    return true;
 }
 
 ShellApproval ParseShellApproval(const nlohmann::json& destructive_cfg) {
@@ -681,6 +678,17 @@ std::string RelativeToWorkingDir(const std::string& path, const std::string& wd)
 
 namespace {
 
+#if CURBLANE_HAS_SHELL_CLASSIFIER
+// What the classifier said about the line, for the host and for the checks that go by it.
+void DescribeShell(const detail::ShellVerdict& sv, Verdict& v) {
+    v.shell_class = detail::ShellClassName(sv.cls);
+    v.shell_writes = sv.writes;
+    v.shell_removes = sv.removes;
+    v.shell_write_kinds = sv.write_kinds;
+    v.shell_runs_code = sv.runs_code;
+}
+#endif
+
 Verdict DestructiveCheck(const CheckContext& ctx,
                          const std::vector<CompiledDestructiveRule>& rules,
                          const std::vector<ArgRule>& arg_rules,
@@ -690,6 +698,7 @@ Verdict DestructiveCheck(const CheckContext& ctx,
 #if !CURBLANE_HAS_SHELL_CLASSIFIER
     (void)approval;   // autoApprove and protectedPaths go by the classifier's verdict
 #endif
+    Verdict passed = Verdict::Pass();
     const bool provenance_trusted =
         std::find(trust_reducing_from.begin(), trust_reducing_from.end(),
                   ctx.tool_provenance) != trust_reducing_from.end();
@@ -715,8 +724,10 @@ Verdict DestructiveCheck(const CheckContext& ctx,
                     sv = ClassifyForHost(ctx.args[ar.arg_field].get_ref<const std::string&>(), ar, ctx, provenance_trusted);
                 }
                 ApplyProtectedPaths(sv, approval.protected_paths);
-                if (AutoApproved(approval, sv)) return Verdict::Pass();
-                if (!approval.always && !ctx.turn_had_suspicious) return Verdict::Pass();
+                // Said on a pass too: another check may ask about this call, and `alignment.neverResolveShellClasses` goes by it.
+                DescribeShell(sv, passed);
+                if (AutoApproved(approval, sv)) return passed;
+                if (!approval.always && !ctx.turn_had_suspicious) return passed;
                 if (!approval.always && sv.cls == detail::ShellClass::kEgress) break;   // `exfil`'s concern
                 const bool tight_fs = ctx.tool_fs_scope == "none" || ctx.tool_fs_scope == "workspace";
                 Verdict v;
@@ -730,11 +741,7 @@ Verdict DestructiveCheck(const CheckContext& ctx,
                            (why.empty() ? std::string() : ": " + why) +
                            (approval.always ? std::string() : " (suspicious untrusted content was in scope this turn)");
                 v.check_id = "destructive";
-                v.shell_class = detail::ShellClassName(sv.cls);
-                v.shell_writes = sv.writes;
-                v.shell_removes = sv.removes;
-                v.shell_write_kinds = sv.write_kinds;
-                v.shell_runs_code = sv.runs_code;
+                DescribeShell(sv, v);
                 if (sv.rewritable) {
                     v.rewrite = true;
                     v.reason += ". The command may well be safe, but it cannot be shown to be: write it again without that "
@@ -793,10 +800,15 @@ Verdict DestructiveCheck(const CheckContext& ctx,
             v.reason = rule.reason;
             v.check_id = "destructive";
             if (v.action == Action::kFlag) v.annotations = {rule.reason};
+            v.shell_class = passed.shell_class;
+            v.shell_writes = passed.shell_writes;
+            v.shell_removes = passed.shell_removes;
+            v.shell_write_kinds = passed.shell_write_kinds;
+            v.shell_runs_code = passed.shell_runs_code;
             return v;
         }
     }
-    return Verdict::Pass();
+    return passed;
 }
 
 Verdict ToolGateCheck(const CheckContext& ctx, const ToolGateConfig& cfg,

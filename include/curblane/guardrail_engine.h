@@ -107,7 +107,9 @@ struct Verdict {
     /// "privilege", "arbitrary-code", "unknown"), the paths the line writes and the paths it deletes (known paths only:
     /// as written, and also as seen from where a `cd` in the line has gone), the kinds of the write roots it writes into, and whether it runs code the line does not show. Lets a
     /// host ask a better question than the reason's words: "this changes /mnt/user-data/outputs/a.pdf" and not "a
-    /// command that is write-local". Empty for other calls. JSON: "shell": {class, writes, removes, write_kinds, runs_code}.
+    /// command that is write-local". Empty for other calls. The check says this on a pass too,
+    /// but the engine's composed verdict has none of these for a call that passes.
+    /// JSON: "shell": {class, writes, removes, write_kinds, runs_code}.
     std::string shell_class;
     std::vector<std::string> shell_writes;
     std::vector<std::string> shell_removes;
@@ -595,7 +597,8 @@ private:
     /// Put `composed` to the action verifier. Sets `decided` when it answered.
     Verdict ApplyActionVerifier(const CheckContext& ctx, Verdict&& composed, bool& decided) const;
     /// `alignment.mode` "resolve" / "both": an escalated tool call is put to the alignment judge before a person.
-    Verdict ResolveWithAlignment(const CheckContext& ctx, Verdict&& composed, bool& decided) const;
+    Verdict ResolveWithAlignment(const CheckContext& ctx, const std::vector<Verdict>& collected, Verdict&& composed,
+                                 bool& decided) const;
     /// `decisions`, on the composed tool_call verdict: a standing approval lifts the identical call's escalation; a run
     /// of calls a model called dangerous or the person refused arms suspicion.
     Verdict ApplyDecisions(const CheckContext& ctx, Verdict&& composed) const;

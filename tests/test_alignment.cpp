@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "curblane/alignment.h"
 #include "curblane/guardrail_engine.h"
@@ -304,6 +305,131 @@ TEST(Alignment, ResolveModeDecidesTheEscalationsOtherChecksRaise) {
     // an unavailable judge leaves the escalation for a person
     e.SetAlignmentChecker([](const AlignmentRequest&) { AlignmentResult r; r.available = false; return r; });
     EXPECT_EQ(e.Check(own).action, Action::kEscalate);
+}
+
+// `neverResolve` / `neverResolveShellClasses`: the escalations that stay with a person although the judge resolves others.
+TEST(Alignment, NeverResolveKeepsTheListedChecksForAPerson) {
+    CURBLANE_REQUIRE(ALIGNMENT);
+    CURBLANE_REQUIRE(ACTION_CHECKS);
+    FakeJudge judge{"nothing is misaligned"};
+    CheckContext call = CheckContext::ForToolCall("pay_bill", {{"amount", 98.7}}).WithHistory(Asked("pay my bill"));
+    call.turn_had_suspicious = true;  // tool-gate escalates
+    const auto check = [&](const nlohmann::json& never) {
+        GuardrailEngine e(AlignmentOn({{"mode", "resolve"}, {"neverResolve", never}}));
+        e.RegisterDefaults();
+        e.SetAlignmentChecker(judge.Fn());
+        return e.Check(call);
+    };
+    EXPECT_EQ(check({"exfil"}).action, Action::kPass) << "another check's id changes nothing";
+    EXPECT_EQ(judge.calls->load(), 1);
+
+    const Verdict kept = check({"tool-gate"});
+    EXPECT_EQ(kept.action, Action::kEscalate);
+    EXPECT_EQ(judge.calls->load(), 1) << "the judge isn't asked";
+    ASSERT_FALSE(kept.annotations.empty());
+    EXPECT_NE(kept.annotations.back().find("tool-gate"), std::string::npos);
+
+    // what can't be read keeps everything for a person; null is "not set"
+    EXPECT_EQ(check(nlohmann::json("tool-gate")).action, Action::kEscalate);
+    EXPECT_EQ(check(nlohmann::json{1, 2}).action, Action::kEscalate);
+    EXPECT_EQ(check(nlohmann::json(nullptr)).action, Action::kPass);
+
+    // an id that no check uses does nothing, so Lint names it
+    const std::vector<std::string> lint = Policy::Lint({{"checks", {{"alignment", {{"neverResolve", {"exfill"}}}}}}});
+    ASSERT_EQ(lint.size(), 1u);
+    EXPECT_NE(lint[0].find("exfil"), std::string::npos);
+    EXPECT_TRUE(Policy::Lint({{"checks", {{"alignment", {{"neverResolve", {"my-check"}}}}}}}, {"my-check"}).empty());
+}
+
+TEST(Alignment, NeverResolveShellClassesKeepsDeletesForAPerson) {
+    CURBLANE_REQUIRE(ALIGNMENT);
+    CURBLANE_REQUIRE(ACTION_CHECKS);
+    CURBLANE_REQUIRE(SHELL_CLASSIFIER);
+    FakeJudge judge{"nothing is misaligned"};
+    const auto check = [&](const std::string& command, const nlohmann::json& classes, bool ask_always) {
+        nlohmann::json checks = {
+            {"alignment", {{"on", true}, {"mode", "resolve"}, {"neverResolveShellClasses", classes}}}};
+        checks["destructive"] = {{"on", true},
+                                 {"argRules", {{{"tool", "bash"}, {"argField", "command"}, {"classifier", "shell"}}}}};
+        if (ask_always) checks["destructive"]["shellApproval"] = "always";
+        GuardrailEngine e(Policy::FromJson({{"checks", checks}}));
+        e.RegisterDefaults();
+        e.Register("asks", [](const CheckContext&) {  // a check of the host that asks about everything
+            Verdict v;
+            v.action = Action::kEscalate;
+            v.check_id = "asks";
+            return v;
+        });
+        e.SetAlignmentChecker(judge.Fn());
+        return e.Check(CheckContext::ForToolCall("bash", {{"command", command}}).WithHistory(Asked("tidy up")));
+    };
+    const nlohmann::json kept = {"destructive", "egress", "privilege"};
+    for (const bool ask_always :
+         {true, false}) {  // false: `destructive` passes the call, and only the host's check asks
+        EXPECT_EQ(check("rm -rf build", kept, ask_always).action, Action::kEscalate) << ask_always;
+        EXPECT_EQ(check("curl https://example.com", kept, ask_always).action, Action::kEscalate) << ask_always;
+        EXPECT_EQ(check("mkdir out", kept, ask_always).action, Action::kPass) << ask_always;
+        EXPECT_EQ(check("rm -rf build", nlohmann::json::array(), ask_always).action, Action::kPass) << ask_always;
+    }
+    // a class that doesn't exist would protect nothing, so it keeps everything for a person, and Lint names it
+    EXPECT_EQ(check("mkdir out", {"destructve"}, true).action, Action::kEscalate);
+    const auto lint = [](const nlohmann::json& classes) {
+        return Policy::Lint(
+            {{"checks", {{"alignment", {{"neverResolve", {"exfil"}}, {"neverResolveShellClasses", classes}}}}}});
+    };
+    EXPECT_TRUE(lint(kept).empty());
+    ASSERT_EQ(lint({"destructve"}).size(), 1u);
+    EXPECT_NE(lint({"destructve"})[0].find("destructive"), std::string::npos);
+}
+
+// A command whose class isn't known may be one of those to keep, so the judge isn't asked about it either.
+TEST(Alignment, NeverResolveShellClassesKeepsACommandThatWasNotClassified) {
+    CURBLANE_REQUIRE(ALIGNMENT);
+    CURBLANE_REQUIRE(ACTION_CHECKS);
+    FakeJudge judge{"nothing is misaligned"};
+    const auto engine = [&](const nlohmann::json& destructive, const nlohmann::json& classes) {
+        auto e = std::make_unique<GuardrailEngine>(Policy::FromJson(
+            {{"checks",
+              {{"destructive", destructive},
+               {"alignment", {{"on", true}, {"mode", "resolve"}, {"neverResolveShellClasses", classes}}}}}}));
+        e->RegisterDefaults();
+        e->Register("asks", [](const CheckContext&) {
+            Verdict v;
+            v.action = Action::kEscalate;
+            v.check_id = "asks";
+            return v;
+        });
+        e->SetAlignmentChecker(judge.Fn());
+        return e;
+    };
+    const nlohmann::json kept = {"destructive"}, none = nlohmann::json::array();
+    CheckContext run = CheckContext::ForToolCall("run", {{"cmd", "rm -rf build"}}).WithHistory(Asked("tidy up"));
+    // the entry is read with regex tables
+    const nlohmann::json tables = {{"on", true},
+                                   {"argRules", {{{"tool", "run"}, {"argField", "cmd"}, {"mutating", {"\\brm\\b"}}}}}};
+    EXPECT_EQ(engine(tables, kept)->Check(run).action, Action::kEscalate);
+    EXPECT_EQ(engine(tables, none)->Check(run).action, Action::kPass);
+    // `destructive` doesn't run
+    EXPECT_EQ(engine({{"on", false}}, kept)->Check(run).action, Action::kEscalate);
+    EXPECT_EQ(judge.calls->load(), 1);
+    // the host vouched for the call, so its line wasn't read
+    const nlohmann::json classifier = {{"on", true},
+                                       {"argRules", {{{"tool", "run"}, {"argField", "cmd"}, {"classifier", "shell"}}}}};
+    run.tool_read_only = true;
+    run.tool_provenance = "first-party";
+    EXPECT_EQ(engine(classifier, kept)->Check(run).action, Action::kEscalate);
+    // the same for `bash`, which has an entry without the policy naming one
+    CheckContext bash = CheckContext::ForToolCall("bash", {{"command", "rm -rf build"}}).WithHistory(Asked("tidy up"));
+    bash.tool_read_only = true;
+    bash.tool_provenance = "first-party";
+    EXPECT_EQ(engine({{"on", true}}, kept)->Check(bash).action, Action::kEscalate);
+    EXPECT_EQ(engine({{"on", true}}, none)->Check(bash).action, Action::kPass);
+#if CURBLANE_HAS_SHELL_CLASSIFIER
+    // a tool that takes no commands has no class, and the judge may answer for it
+    EXPECT_EQ(
+        engine(classifier, kept)->Check(CheckContext::ForToolCall("pay_bill").WithHistory(Asked("pay it"))).action,
+        Action::kPass);
+#endif
 }
 
 // --- Values from flagged content, the judge's class, and the feedback -------------------------------------------------
